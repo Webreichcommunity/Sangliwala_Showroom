@@ -103,11 +103,11 @@ export async function createCustomer(customer) {
       businessId,
       name: customer.name,
       phone: customer.phone,
+      gender: customer.gender || '',
       city: customer.city,
-      age: Number(customer.age),
+      age: customer.age ? Number(customer.age) : null,
       address: customer.address || '',
       purchaseDate: customer.purchaseDate,
-      consent: Boolean(customer.consent),
       totalMessages: 0,
       lastMessageStatus: 'Not Sent',
       createdAt: serverTimestamp(),
@@ -181,13 +181,15 @@ export async function updateCustomer(customerId, customer) {
   await updateDoc(doc(db, 'customers', customerId), {
     name: customer.name,
     phone: customer.phone,
+    gender: customer.gender || '',
     city: customer.city,
-    age: Number(customer.age),
+    age: customer.age ? Number(customer.age) : null,
     address: customer.address || '',
     purchaseDate: customer.purchaseDate,
-    consent: Boolean(customer.consent),
     updatedAt: serverTimestamp(),
   })
+
+  return { id: customerId, ...customer }
 }
 
 export async function deleteCustomer(customerId) {

@@ -80,7 +80,23 @@ function App() {
     setLoadError('')
 
     try {
-      const customer = await createCustomer(payload)
+      const existingCustomer = payload.customerId
+        ? customers.find((customer) => customer.id === payload.customerId)
+        : null
+      const customer = payload.customerId
+        ? {
+            ...(existingCustomer || {}),
+            ...payload,
+            id: payload.customerId,
+            totalMessages: existingCustomer?.totalMessages || 0,
+            lastMessageStatus: existingCustomer?.lastMessageStatus || 'Not Sent',
+          }
+        : await createCustomer(payload)
+
+      if (payload.customerId) {
+        await updateCustomer(payload.customerId, payload)
+      }
+
       let message = null
       let whatsappUrl = ''
 

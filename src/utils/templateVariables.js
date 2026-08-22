@@ -4,6 +4,7 @@ import { appSettings } from '../services/firebaseConfig'
 export const templateVariables = [
   { key: '{{name}}', label: 'Full customer name' },
   { key: '{{firstName}}', label: 'First name only' },
+  { key: '{{gender}}', label: 'Customer gender' },
   { key: '{{age}}', label: 'Customer age' },
   { key: '{{phone}}', label: 'WhatsApp number with +91' },
   { key: '{{city}}', label: 'Customer city' },
@@ -20,6 +21,7 @@ export function getTemplateValues(customer = {}) {
   return {
     name: name || 'Customer',
     firstName,
+    gender: customer.gender || '',
     age: customer.age || '',
     phone: customer.phone ? withCountryCode(customer.phone) : '',
     city: customer.city || '',

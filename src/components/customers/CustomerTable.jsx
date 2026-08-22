@@ -1,9 +1,9 @@
 import { Download, Edit3, Eye, Search, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { ageFilterOptions, cities, messageStatusOptions } from '../../data/appConfig'
+import { cities, messageStatusOptions } from '../../data/appConfig'
 import { cn } from '../../utils/classNames'
 import { downloadCustomersCsv } from '../../utils/exportCsv'
-import { compactPhone, formatPhone, getAgeGroup, getTodayInputValue, toComparableDate, withCountryCode } from '../../utils/format'
+import { compactPhone, formatPhone, getTodayInputValue, toComparableDate, withCountryCode } from '../../utils/format'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Field, inputClassName } from '../ui/Field'
@@ -12,10 +12,12 @@ import { StatusBadge } from '../ui/StatusBadge'
 const filterOptions = {
   date: ['All Dates', 'Today', 'Yesterday', 'Last 7 Days', 'Last 30 Days', 'This Month'],
   city: ['City', ...cities],
-  age: ageFilterOptions,
+  gender: ['Gender', 'Male', 'Female', 'Other'],
   status: messageStatusOptions,
   sort: ['Newest First', 'Name A-Z', 'City', 'Message Status'],
 }
+
+const genderOptions = ['Male', 'Female', 'Other']
 
 function dateMatches(filter, value) {
   if (filter === 'All Dates') return true
@@ -44,7 +46,7 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
   const [filters, setFilters] = useState({
     date: 'All Dates',
     city: 'City',
-    age: 'All Ages',
+    gender: 'Gender',
     status: 'All',
     sort: 'Newest First',
   })
@@ -57,7 +59,7 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
         if (query && !searchable.includes(query)) return false
         if (!dateMatches(filters.date, customer.purchaseDate || customer.createdAt)) return false
         if (filters.city !== 'City' && customer.city !== filters.city) return false
-        if (filters.age !== 'All Ages' && getAgeGroup(customer.age) !== filters.age) return false
+        if (filters.gender !== 'Gender' && customer.gender !== filters.gender) return false
         const status = customer.lastMessageStatus || customer.status || 'Not Sent'
         if (filters.status !== 'All' && status !== filters.status) return false
         return true
@@ -84,7 +86,7 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
     setFilters({
       date: 'All Dates',
       city: 'City',
-      age: 'All Ages',
+      gender: 'Gender',
       status: 'All',
       sort: 'Newest First',
     })
@@ -230,13 +232,15 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
                   {cities.map((city) => <option key={city} value={city}>{city}</option>)}
                 </select>
               </Field>
-              <Field label="Age">
-                <input
+              <Field label="Gender">
+                <select
                   className={inputClassName}
-                  inputMode="numeric"
-                  onChange={(event) => setEditingCustomer((current) => ({ ...current, age: event.target.value.replace(/\D/g, '').slice(0, 3) }))}
-                  value={editingCustomer.age || ''}
-                />
+                  onChange={(event) => setEditingCustomer((current) => ({ ...current, gender: event.target.value }))}
+                  value={editingCustomer.gender || ''}
+                >
+                  <option value="">Not selected</option>
+                  {genderOptions.map((gender) => <option key={gender} value={gender}>{gender}</option>)}
+                </select>
               </Field>
               <Field label="Purchase Date">
                 <input
@@ -263,12 +267,13 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
       ) : null}
 
       <Card className="overflow-hidden">
-        <div className="hidden grid-cols-[.25fr_1.2fr_1fr_.75fr_.35fr_.75fr_.7fr] gap-4 border-b border-[#E4E4E7] bg-zinc-50 px-5 py-3 text-xs font-black uppercase tracking-wide text-[#71717A] md:grid">
+        <div className="hidden grid-cols-[.25fr_1.2fr_1fr_.65fr_.75fr_.75fr_.7fr] gap-4 border-b border-[#E4E4E7] bg-zinc-50 px-5 py-3 text-xs font-black uppercase tracking-wide text-[#71717A] md:grid">
           <input checked={allFilteredSelected} className="accent-[#E11D2E]" onChange={toggleFiltered} type="checkbox" />
           <span>Name</span>
           <span>Mobile</span>
+          <span>Gender</span>
           <span>City</span>
-          <span>Age</span>
+          <span>Messages</span>
           <span>Status</span>
           <span />
         </div>
@@ -280,7 +285,7 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
             return (
               <div
                 className={cn(
-                  'grid gap-3 px-5 py-4 transition hover:bg-zinc-50 md:grid-cols-[.25fr_1.2fr_1fr_.75fr_.35fr_.75fr_.7fr] md:items-center md:gap-4',
+                  'grid gap-3 px-5 py-4 transition hover:bg-zinc-50 md:grid-cols-[.25fr_1.2fr_1fr_.65fr_.75fr_.75fr_.7fr] md:items-center md:gap-4',
                   selected && 'bg-red-50/40',
                 )}
                 key={customer.id}
@@ -290,8 +295,9 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
                   {customer.name}
                 </button>
                 <span className="text-sm font-semibold text-[#71717A]">{withCountryCode(customer.phone)}</span>
+                <span className="text-sm font-semibold text-[#18181B]">{customer.gender || '-'}</span>
                 <span className="text-sm font-semibold text-[#18181B]">{customer.city}</span>
-                <span className="text-sm font-semibold text-[#18181B]">{customer.age}</span>
+                <span className="text-sm font-semibold text-[#18181B]">{customer.totalMessages || 0} times</span>
                 <span><StatusBadge compact status={status} /></span>
                 <span className="flex items-center gap-1 md:justify-end">
                   <button className="grid h-9 w-9 place-items-center rounded-lg text-[#71717A] hover:bg-zinc-100 hover:text-[#18181B]" onClick={() => onOpenCustomer(customer.id)} title="View" type="button">

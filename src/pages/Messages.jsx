@@ -5,7 +5,7 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Field, inputClassName } from '../components/ui/Field'
 import { createMessageLog } from '../services/firestoreService'
-import { buildWhatsAppUrl } from '../services/whatsapp'
+import { openWhatsAppMessage } from '../services/whatsapp'
 import { renderMessageTemplate } from '../utils/templateVariables'
 
 export function Messages({ customers, messages, templates = [] }) {
@@ -36,10 +36,9 @@ export function Messages({ customers, messages, templates = [] }) {
       return
     }
 
-    const whatsappWindow = window.open('', '_blank', 'noopener,noreferrer')
     setSending(true)
     try {
-      const whatsappUrl = buildWhatsAppUrl(selectedCustomer.phone, messageText)
+      openWhatsAppMessage(selectedCustomer.phone, messageText)
       await createMessageLog({
         customer: selectedCustomer,
         message: messageText,
@@ -47,15 +46,9 @@ export function Messages({ customers, messages, templates = [] }) {
         status: 'Opened WhatsApp',
       })
 
-      if (whatsappWindow) {
-        whatsappWindow.location.href = whatsappUrl
-      } else {
-        window.location.href = whatsappUrl
-      }
       setCustomMessage('')
       setTemplateId('')
     } catch (err) {
-      if (whatsappWindow) whatsappWindow.close()
       setError(err instanceof Error ? err.message : 'Unable to open WhatsApp.')
     } finally {
       setSending(false)
@@ -112,13 +105,6 @@ export function Messages({ customers, messages, templates = [] }) {
               />
             </Field>
           ) : null}
-
-          <div className="rounded-lg border border-[#E4E4E7] bg-white p-4">
-            <p className="mb-2 text-xs font-black uppercase tracking-wide text-[#71717A]">Preview</p>
-            <pre className="whitespace-pre-wrap font-sans text-sm font-semibold leading-6 text-[#18181B]">
-              {messageText || 'Your WhatsApp message preview will appear here.'}
-            </pre>
-          </div>
 
           {error ? <p className="text-sm font-semibold text-[#DC2626]">{error}</p> : null}
           <Button className="w-fit" disabled={sending} type="submit" variant="secondary">

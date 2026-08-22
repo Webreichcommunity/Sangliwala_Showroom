@@ -31,12 +31,12 @@ export function CustomerProfile({ customer, messages, onBack, onSendMessage }) {
 
           <div className="mt-7 grid grid-cols-2 gap-3">
             <div className="rounded-lg border border-[#E4E4E7] bg-white p-4">
-              <p className="text-xs font-black uppercase tracking-wide text-[#71717A]">Age</p>
-              <p className="mt-3 text-2xl font-black">{customer.age}</p>
+              <p className="text-xs font-black uppercase tracking-wide text-[#71717A]">Gender</p>
+              <p className="mt-3 text-2xl font-black">{customer.gender || '-'}</p>
             </div>
             <div className="rounded-lg border border-[#E4E4E7] bg-white p-4">
               <p className="text-xs font-black uppercase tracking-wide text-[#71717A]">Messages</p>
-              <p className="mt-3 text-2xl font-black">{customer.totalMessages || 0}</p>
+              <p className="mt-3 text-2xl font-black">{customer.totalMessages || 0} times</p>
             </div>
             <div className="col-span-2 rounded-lg border border-[#E4E4E7] bg-white p-4">
               <p className="text-xs font-black uppercase tracking-wide text-[#71717A]">Customer Since</p>

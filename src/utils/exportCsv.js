@@ -10,11 +10,10 @@ export function downloadCustomersCsv(customers, fileName = 'customers.csv') {
   const headers = [
     'Name',
     'WhatsApp Number',
+    'Gender',
     'City',
-    'Age',
     'Address',
     'Purchase Date',
-    'Consent',
     'Messages',
     'Message Status',
   ]
@@ -22,11 +21,10 @@ export function downloadCustomersCsv(customers, fileName = 'customers.csv') {
   const rows = customers.map((customer) => [
     customer.name,
     withCountryCode(customer.phone),
+    customer.gender || '',
     customer.city,
-    customer.age,
     customer.address,
     formatDisplayDate(customer.purchaseDate || customer.createdAt),
-    customer.consent ? 'Yes' : 'No',
     customer.totalMessages || 0,
     customer.lastMessageStatus || 'Not Sent',
   ])
