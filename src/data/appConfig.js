@@ -1,12 +1,4 @@
-export const cities = [
-  'Akola',
-  'Washim',
-  'Amravati',
-  'Pune',
-  'Nagpur',
-  'Sangli',
-  'Mumbai',
-]
+export const cities = []
 
 export const emptyAnalytics = {
   ageGroups: [

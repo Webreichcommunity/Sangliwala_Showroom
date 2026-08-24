@@ -1,4 +1,4 @@
-import { KeyRound, MessageCircle, ShieldCheck, Store } from 'lucide-react'
+import { Building2, KeyRound, MessageCircle, ShieldCheck } from 'lucide-react'
 import { Card } from '../components/ui/Card'
 import { inputClassName } from '../components/ui/Field'
 import { firebaseConfigStatus, isFirebaseConfigured } from '../services/firebase'
@@ -6,24 +6,24 @@ import { appSettings } from '../services/firebaseConfig'
 
 const settings = [
   {
-    icon: Store,
+    icon: Building2,
     title: 'Business Profile',
-    description: 'Edit src/services/firebaseConfig.js to set businessId and businessName.',
+    description: 'Sangliwala Showroom customer records, messages, templates, and reporting are grouped under one business workspace.',
   },
   {
     icon: ShieldCheck,
-    title: 'Firebase Client SDK',
-    description: 'React signs in anonymously and connects directly to Firestore.',
+    title: 'Secure Data Sync',
+    description: 'Customer entries and template changes are synced live for the showroom team.',
   },
   {
     icon: MessageCircle,
-    title: 'WhatsApp Click-to-Chat',
-    description: 'The app opens api.whatsapp.com/send with a prefilled message.',
+    title: 'WhatsApp Follow-Up',
+    description: 'Staff can open WhatsApp with customer details or saved templates already filled.',
   },
   {
     icon: KeyRound,
-    title: 'Firestore Rules',
-    description: 'Enable Anonymous Auth and publish the included firestore.rules file.',
+    title: 'Admin Controls',
+    description: 'Use Superadmin to move quickly between customers, messages, templates, reports, and brand information.',
   },
 ]
 
@@ -32,7 +32,7 @@ export function Settings() {
     <div className="grid gap-5">
       <div>
         <h1 className="text-2xl font-black tracking-normal text-[#18181B]">Settings</h1>
-        <p className="mt-1 text-sm font-semibold text-[#71717A]">Frontend-only setup for Vercel, Firebase, and WhatsApp click-to-chat.</p>
+        <p className="mt-1 text-sm font-semibold text-[#71717A]">Workspace status and business preferences for the showroom team.</p>
       </div>
 
       <Card className="p-5" glass>
@@ -42,19 +42,19 @@ export function Settings() {
             <input className={inputClassName} defaultValue={appSettings.businessId} readOnly />
           </label>
           <label className="grid gap-2 text-sm font-bold">
-            Firebase Status
+            Live Sync Status
             <input
               className={inputClassName}
               readOnly
-              value={isFirebaseConfigured ? 'Configured' : 'Missing config file values'}
+              value={isFirebaseConfigured ? 'Ready' : 'Needs setup'}
             />
           </label>
           <label className="grid gap-2 text-sm font-bold lg:col-span-2">
-            Missing Firebase Keys
+            Setup Status
             <input
               className={inputClassName}
               readOnly
-              value={firebaseConfigStatus.missingKeys.length ? firebaseConfigStatus.missingKeys.join(', ') : 'None'}
+              value={firebaseConfigStatus.missingKeys.length ? 'Live sync setup is incomplete' : 'Everything is ready'}
             />
           </label>
         </div>

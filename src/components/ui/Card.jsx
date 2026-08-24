@@ -5,8 +5,8 @@ export function Card({ children, className, glass = false }) {
     <section
       className={cn(
         glass
-          ? 'rounded-[20px] border border-white/65 bg-white/80 shadow-[0_8px_30px_rgba(0,0,0,.05)] backdrop-blur-xl'
-          : 'rounded-lg border border-[#E4E4E7] bg-white',
+          ? 'rounded-[22px] border border-white/70 bg-white/80 shadow-[0_14px_44px_rgba(24,24,27,.07)] backdrop-blur-2xl'
+          : 'rounded-lg border border-[#E4E4E7] bg-white shadow-[0_8px_26px_rgba(24,24,27,.025)]',
         className,
       )}
     >

@@ -1,41 +1,71 @@
-import { Home, MessageSquareText, Plus, Settings, UsersRound } from 'lucide-react'
+import { BarChart3, BadgeInfo, Home, MessageSquareText, Plus, Settings, Table2, UsersRound, X } from 'lucide-react'
 import { cn } from '../../utils/classNames'
 
 const items = [
-  { id: 'dashboard', label: 'Dashboard', icon: Home },
+  { id: 'dashboard', label: 'Home', icon: Home },
   { id: 'customers', label: 'Customers', icon: UsersRound },
-  { id: 'new-customer', label: 'New', icon: Plus, primary: true },
+  { id: 'new-customer', label: 'New', icon: Plus },
   { id: 'messages', label: 'Messages', icon: MessageSquareText },
+  { id: 'templates', label: 'Templates', icon: Table2 },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'about', label: 'About', icon: BadgeInfo },
 ]
 
-export function MobileNav({ activePage, onNavigate }) {
+export function MobileNav({ activePage, onClose, onNavigate, open }) {
+  function navigate(page) {
+    onNavigate(page)
+    onClose()
+  }
+
+  if (!open) return null
+
   return (
-    <nav className="fixed inset-x-3 bottom-3 z-30 flex h-16 items-center justify-around rounded-[20px] border border-white/65 bg-white/90 px-2 shadow-[0_8px_30px_rgba(0,0,0,.08)] backdrop-blur-xl lg:hidden">
-      {items.map((item) => {
-        const Icon = item.icon
-        const active = activePage === item.id
-        return (
+    <div className="fixed inset-0 z-40 bg-white/45 p-3 backdrop-blur-md lg:hidden">
+      <aside className="flex h-full max-w-sm flex-col overflow-hidden rounded-[26px] border border-white/80 bg-white/90 shadow-[0_24px_90px_rgba(24,24,27,.18)] backdrop-blur-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-white/70 px-4 py-4">
+          <button className="flex min-w-0 items-center gap-3 text-left" onClick={() => navigate('dashboard')} type="button">
+            <img alt="Sangliwala Showroom" className="h-14 w-auto max-w-[180px] object-contain" src="/logo.PNG" />
+          </button>
           <button
-            aria-label={item.label}
-            className={cn(
-              'grid min-w-12 place-items-center gap-1 rounded-2xl px-2 py-1 text-[11px] font-bold transition',
-              item.primary
-                ? 'h-12 w-12 rounded-full bg-[#E11D2E] text-white shadow-lg shadow-red-900/20'
-                : active
-                  ? 'text-[#E11D2E]'
-                  : 'text-[#71717A]',
-            )}
-            key={item.id}
-            onClick={() => onNavigate(item.id)}
-            title={item.label}
+            className="grid h-11 w-11 place-items-center rounded-2xl border border-[#E4E4E7] bg-white text-[#71717A] shadow-sm"
+            onClick={onClose}
+            title="Close menu"
             type="button"
           >
-            <Icon className={item.primary ? 'h-6 w-6' : 'h-5 w-5'} />
-            {item.primary ? null : <span>{item.label}</span>}
+            <X className="h-5 w-5" />
           </button>
-        )
-      })}
-    </nav>
+        </div>
+
+        <nav className="grid gap-2 overflow-y-auto p-4">
+          {items.map((item) => {
+            const Icon = item.icon
+            const active = activePage === item.id
+            return (
+              <button
+                aria-label={item.label}
+                className={cn(
+                  'flex min-h-12 items-center gap-3 rounded-2xl px-3 text-left text-sm font-medium transition',
+                  active
+                    ? 'bg-gradient-to-br from-[#E11D2E] via-[#C026D3] to-[#F97316] text-white shadow-lg shadow-red-900/15'
+                    : 'bg-white/80 text-[#52525B] hover:bg-zinc-100 hover:text-[#18181B]',
+                )}
+                key={item.id}
+                onClick={() => navigate(item.id)}
+                title={item.label}
+                type="button"
+              >
+                <Icon className="h-5 w-5 shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </button>
+            )
+          })}
+        </nav>
+
+        <div className="mt-auto border-t border-white/70 px-4 py-4 text-xs font-medium leading-5 text-[#71717A]">
+          Developed by WebReich for Sangliwala Showroom.
+        </div>
+      </aside>
+    </div>
   )
 }

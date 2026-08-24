@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BadgeInfo,
   LayoutDashboard,
   LogOut,
   MessageSquareText,
@@ -17,9 +18,15 @@ const navItems = [
   { id: 'messages', label: 'Messages', icon: MessageSquareText },
   { id: 'templates', label: 'Templates', icon: Table2 },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'about', label: 'About WebReich', icon: BadgeInfo },
 ]
 
-export function Sidebar({ activePage, onNavigate }) {
+export function Sidebar({ activePage, onLogout, onNavigate }) {
+  function logout() {
+    localStorage.removeItem('sangliwalaLoggedIn')
+    onLogout()
+  }
+
   return (
     <aside className="fixed inset-y-4 left-4 z-20 hidden w-64 rounded-[20px] border border-white/65 bg-white/80 p-4 shadow-[0_8px_30px_rgba(0,0,0,.05)] backdrop-blur-xl lg:flex lg:flex-col">
       <button
@@ -69,6 +76,7 @@ export function Sidebar({ activePage, onNavigate }) {
         </button>
         <button
           className="mt-1 flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-[#71717A] transition hover:bg-zinc-100 hover:text-[#18181B]"
+          onClick={logout}
           type="button"
         >
           <LogOut className="h-4 w-4" />

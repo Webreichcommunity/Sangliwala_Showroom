@@ -1,10 +1,10 @@
 export const firebaseConfig = {
-  apiKey: "AIzaSyAo0oZoj6x8LOks3UH2Ic2F-oNstzw347I",
-  authDomain: "jaybajranggym.firebaseapp.com",
-  projectId: "jaybajranggym",
-  storageBucket: "jaybajranggym.firebasestorage.app",
-  messagingSenderId: "642582016085",
-  appId: "1:642582016085:web:9700ebc87c776b0787a4dc"
+  apiKey: "AIzaSyCmbUREayZmZTz7CEgOHMEs4bR6LUJpzEQ",
+  authDomain: "sangliwalashowroom-b3db5.firebaseapp.com",
+  projectId: "sangliwalashowroom-b3db5",
+  storageBucket: "sangliwalashowroom-b3db5.firebasestorage.app",
+  messagingSenderId: "504279559371",
+  appId: "1:504279559371:web:d9a06292cad48fb3783f4e"
 }
 
 export const appSettings = {

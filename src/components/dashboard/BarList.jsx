@@ -14,7 +14,7 @@ export function BarList({ items, maxValue, suffix = '' }) {
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-zinc-100">
             <div
-              className="h-full rounded-full bg-[#E11D2E]"
+              className="h-full rounded-full bg-gradient-to-r from-[#E11D2E] via-[#C026D3] to-[#F97316]"
               style={{ width: `${Math.max(6, (item.value / largest) * 100)}%` }}
             />
           </div>

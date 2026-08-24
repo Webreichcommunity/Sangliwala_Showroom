@@ -1,4 +1,4 @@
-import { formatDisplayDate, withCountryCode } from './format'
+import { formatDisplayDate, getCustomerAge, withCountryCode } from './format'
 import { appSettings } from '../services/firebaseConfig'
 
 export const templateVariables = [
@@ -6,6 +6,7 @@ export const templateVariables = [
   { key: '{{firstName}}', label: 'First name only' },
   { key: '{{gender}}', label: 'Customer gender' },
   { key: '{{age}}', label: 'Customer age' },
+  { key: '{{dob}}', label: 'Customer DOB' },
   { key: '{{phone}}', label: 'WhatsApp number with +91' },
   { key: '{{city}}', label: 'Customer city' },
   { key: '{{address}}', label: 'Customer address' },
@@ -14,19 +15,21 @@ export const templateVariables = [
 ]
 
 export function getTemplateValues(customer = {}) {
-  const name = String(customer.name || '').trim()
+  const safeCustomer = customer || {}
+  const name = String(safeCustomer.name || '').trim()
   const firstName = name.split(' ')[0] || 'Customer'
   const businessName = appSettings.businessName || 'Sangliwala Showroom'
 
   return {
     name: name || 'Customer',
     firstName,
-    gender: customer.gender || '',
-    age: customer.age || '',
-    phone: customer.phone ? withCountryCode(customer.phone) : '',
-    city: customer.city || '',
-    address: customer.address || '',
-    purchaseDate: formatDisplayDate(customer.purchaseDate || customer.createdAt),
+    gender: safeCustomer.gender || '',
+    age: getCustomerAge(safeCustomer) ?? '',
+    dob: formatDisplayDate(safeCustomer.dob),
+    phone: safeCustomer.phone ? withCountryCode(safeCustomer.phone) : '',
+    city: safeCustomer.city || '',
+    address: safeCustomer.address || '',
+    purchaseDate: formatDisplayDate(safeCustomer.purchaseDate || safeCustomer.createdAt),
     businessName,
   }
 }

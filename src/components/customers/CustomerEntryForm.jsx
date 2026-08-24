@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, CheckCircle2, CheckCheck, RotateCcw, Save, Send, UserCheck } from 'lucide-react'
-import { cities } from '../../data/appConfig'
+import { AlertCircle, CheckCircle2, CheckCheck, Plus, RotateCcw, Save, Send, UserCheck } from 'lucide-react'
 import { openWhatsAppMessage } from '../../services/whatsapp'
 import { cn } from '../../utils/classNames'
-import { compactPhone, formatPhone, getTodayInputValue, withCountryCode } from '../../utils/format'
+import { calculateAge, compactPhone, formatPhone, getTodayInputValue, withCountryCode } from '../../utils/format'
 import { renderMessageTemplate } from '../../utils/templateVariables'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
@@ -15,8 +14,9 @@ const emptyForm = {
   phone: '',
   name: '',
   gender: '',
+  dob: '',
   address: '',
-  city: 'Akola',
+  city: '',
   citySearch: '',
   purchaseDate: getTodayInputValue(),
   templateId: '',
@@ -36,13 +36,16 @@ function buildDefaultMessage(form) {
 }
 
 export function CustomerEntryForm({
+  cityOptions = [],
   customers,
+  onSaveCity,
   onSaveCustomer,
   recentCity,
   setRecentCity,
   templates = [],
 }) {
   const [form, setForm] = useState({ ...emptyForm, city: recentCity || emptyForm.city })
+  const [newCity, setNewCity] = useState('')
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [success, setSuccess] = useState(null)
@@ -61,7 +64,7 @@ export function CustomerEntryForm({
     phone: compactPhone(form.phone),
   }).trim() || buildDefaultMessage(form)
 
-  const filteredCities = cities.filter((city) =>
+  const filteredCities = cityOptions.filter((city) =>
     city.toLowerCase().includes(form.citySearch.trim().toLowerCase()),
   )
 
@@ -84,6 +87,7 @@ export function CustomerEntryForm({
             customerId: existingCustomer.id,
             name: existingCustomer.name || current.name,
             gender: existingCustomer.gender || '',
+            dob: existingCustomer.dob || '',
             address: existingCustomer.address || '',
             city: existingCustomer.city || current.city,
             purchaseDate: existingCustomer.purchaseDate || getTodayInputValue(),
@@ -123,6 +127,7 @@ export function CustomerEntryForm({
       ...form,
       customerId: matchingCustomer?.id || form.customerId,
       phone: compactPhone(form.phone),
+      age: calculateAge(form.dob),
       templateId: selectedTemplate?.id || '',
       message: messageText,
       sendMessage,
@@ -152,9 +157,23 @@ export function CustomerEntryForm({
       city: recentCity || form.city || emptyForm.city,
       purchaseDate: getTodayInputValue(),
     })
+    setNewCity('')
     setErrors({})
     setSuccess(null)
     window.requestAnimationFrame(() => phoneRef.current?.focus())
+  }
+
+  function createCity() {
+    const city = newCity.trim()
+    if (!city) {
+      setErrors((current) => ({ ...current, city: 'Enter a city name first.' }))
+      return
+    }
+
+    const savedCity = onSaveCity ? onSaveCity(city) : city
+    updateField('city', savedCity || city)
+    setNewCity('')
+    setForm((current) => ({ ...current, citySearch: '' }))
   }
 
   function handleEnterMove(event) {
@@ -218,7 +237,7 @@ export function CustomerEntryForm({
 
   return (
     <form
-      className="grid gap-5"
+      className="grid gap-4 pb-24 sm:pb-0"
       onKeyDown={(event) => {
         handleEnterMove(event)
         handleShortcut(event)
@@ -227,22 +246,18 @@ export function CustomerEntryForm({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black tracking-normal text-[#18181B]">Customer Entry</h1>
-          <p className="mt-1 text-sm font-semibold text-[#71717A]">Phone-first entry for fast WhatsApp follow-up.</p>
+          <h1 className="text-2xl font-semibold tracking-normal text-[#18181B]">Customer Entry</h1>
+          <p className="mt-1 text-sm font-medium text-[#71717A]">Only name and WhatsApp number are required.</p>
         </div>
-        <Button onClick={resetForm} variant="secondary">
-          <RotateCcw className="h-4 w-4" />
-          New Customer
-        </Button>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.05fr)_minmax(340px,.72fr)]">
-        <Card className="p-5 sm:p-6" glass>
-          <h2 className="mb-5 text-sm font-black uppercase tracking-wide text-[#71717A]">Customer Information</h2>
-          <div className="grid gap-4">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(340px,.72fr)]">
+        <Card className="p-4 sm:p-5" glass>
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[#71717A]">Customer Information</h2>
+          <div className="grid gap-3 md:grid-cols-2">
             <Field error={errors.phone} label="WhatsApp Number">
               <div className="grid grid-cols-[72px_1fr] gap-2">
-                <input className={cn(inputClassName, 'text-center font-bold')} disabled readOnly value="+91" />
+                <input className={cn(inputClassName, 'text-center font-medium')} disabled readOnly value="+91" />
                 <input
                   className={inputClassName}
                   inputMode="numeric"
@@ -256,7 +271,7 @@ export function CustomerEntryForm({
             </Field>
 
             {matchingCustomer ? (
-              <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm font-semibold text-[#B91C1C]">
+              <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm font-medium text-[#B91C1C] md:col-span-2">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 Existing customer found. Details are filled automatically.
               </div>
@@ -272,12 +287,26 @@ export function CustomerEntryForm({
               />
             </Field>
 
+            <Field label="DOB">
+              <div className="grid gap-1">
+                <input
+                  className={inputClassName}
+                  onChange={(event) => updateField('dob', event.target.value)}
+                  type="date"
+                  value={form.dob}
+                />
+                {form.dob ? (
+                  <span className="text-xs font-medium text-[#71717A]">Age: {calculateAge(form.dob) ?? '-'}</span>
+                ) : null}
+              </div>
+            </Field>
+
             <Field label="Gender">
               <div className="grid grid-cols-3 gap-2">
                 {genderOptions.map((gender) => (
                   <button
                     className={cn(
-                      'h-11 rounded-xl border text-sm font-bold transition',
+                      'h-11 rounded-xl border text-sm font-medium transition',
                       form.gender === gender
                         ? 'border-[#E11D2E] bg-red-50 text-[#B91C1C]'
                         : 'border-[#E4E4E7] bg-white text-[#71717A] hover:border-zinc-300',
@@ -292,7 +321,7 @@ export function CustomerEntryForm({
               </div>
             </Field>
 
-            <Field label="Address">
+            <Field className="md:col-span-2" label="Address">
               <textarea
                 className={cn(inputClassName, 'min-h-24 resize-none py-3')}
                 onChange={(event) => updateField('address', event.target.value)}
@@ -301,12 +330,12 @@ export function CustomerEntryForm({
               />
             </Field>
 
-            <Field label="City">
+            <Field className="md:col-span-2" label="City">
               <div className="grid gap-2">
                 <input
                   className={inputClassName}
                   onChange={(event) => updateField('citySearch', event.target.value)}
-                  placeholder="Search city"
+                  placeholder="Search saved cities"
                   type="search"
                   value={form.citySearch}
                 />
@@ -315,19 +344,39 @@ export function CustomerEntryForm({
                   onChange={(event) => updateField('city', event.target.value)}
                   value={form.city}
                 >
+                  <option value="">Select saved city</option>
                   {filteredCities.map((city) => (
                     <option key={city} value={city}>
                       {city}
                     </option>
                   ))}
                 </select>
+                <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                  <input
+                    className={inputClassName}
+                    onChange={(event) => {
+                      setNewCity(event.target.value)
+                      setErrors((current) => ({ ...current, city: undefined }))
+                    }}
+                    placeholder="Create city"
+                    type="text"
+                    value={newCity}
+                  />
+                  <Button className="w-full sm:w-auto" onClick={createCity} variant="secondary">
+                    <Plus className="h-4 w-4" />
+                    Save City
+                  </Button>
+                </div>
+                {form.city ? (
+                  <p className="text-xs font-medium text-[#71717A]">Selected: {form.city}</p>
+                ) : null}
               </div>
             </Field>
           </div>
         </Card>
 
-        <Card className="p-5 sm:p-6" glass>
-          <h2 className="mb-4 text-sm font-black uppercase tracking-wide text-[#71717A]">WhatsApp Message</h2>
+        <Card className="p-4 sm:p-5" glass>
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[#71717A]">WhatsApp Message</h2>
           <div className="grid gap-4">
             <Field label="Saved Template">
               <select
@@ -355,25 +404,25 @@ export function CustomerEntryForm({
               </Field>
             ) : null}
 
-            <div className="rounded-xl border border-red-100 bg-red-50/70 p-4 text-sm font-semibold leading-6 text-[#B91C1C]">
+            <div className="rounded-xl border border-red-100 bg-red-50/70 p-4 text-sm font-medium leading-6 text-[#B91C1C]">
               The WhatsApp button opens the installed WhatsApp app with customer details filled.
             </div>
           </div>
         </Card>
       </div>
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button data-submit-action onClick={() => submit(false)} variant="secondary" disabled={isSubmitting}>
+      <div className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-2 gap-2 rounded-[22px] border border-white/70 bg-white/90 p-2 shadow-[0_18px_50px_rgba(24,24,27,.18)] backdrop-blur-2xl sm:static sm:flex sm:flex-row sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-0">
+        <Button className="min-h-12 px-3" data-submit-action onClick={() => submit(false)} variant="secondary" disabled={isSubmitting}>
           <Save className="h-4 w-4" />
-          Save Customer
+          <span className="truncate">Save</span>
         </Button>
-        <Button data-submit-action onClick={() => submit(true)} disabled={isSubmitting}>
+        <Button className="min-h-12 px-3" data-submit-action onClick={() => submit(true)} disabled={isSubmitting}>
           <Send className="h-4 w-4" />
-          {isSubmitting ? 'Saving...' : 'Save & Send WhatsApp'}
+          <span className="truncate">{isSubmitting ? 'Saving...' : 'Save & WhatsApp'}</span>
         </Button>
       </div>
 
-      <div className="flex items-center justify-end gap-2 text-xs font-bold text-[#71717A]">
+      <div className="hidden items-center justify-end gap-2 text-xs font-medium text-[#71717A] sm:flex">
         <CheckCheck className="h-4 w-4 text-[#16A34A]" />
         Press Ctrl + Enter to save and send
       </div>

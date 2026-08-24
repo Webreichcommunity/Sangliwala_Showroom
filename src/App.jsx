@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle } from 'lucide-react'
+import { LoginScreen } from './components/auth/LoginScreen'
 import { AppShell } from './components/layout/AppShell'
 import { Analytics } from './pages/Analytics'
+import { About } from './pages/About'
 import { Customers } from './pages/Customers'
 import { Dashboard } from './pages/Dashboard'
 import { Messages } from './pages/Messages'
@@ -20,15 +22,19 @@ import {
   updateCustomer,
 } from './services/firestoreService'
 import { buildWhatsAppUrl } from './services/whatsapp'
+import { readSavedCities, saveCityOption, uniqueCities } from './utils/cityStore'
 import { toComparableDate } from './utils/format'
+import { readLocalCustomers, readLocalMessages, readLocalTemplates } from './utils/localDataStore'
 
 function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem('sangliwalaLoggedIn') === 'true')
   const [activePage, setActivePage] = useState('dashboard')
-  const [customers, setCustomers] = useState([])
-  const [messages, setMessages] = useState([])
-  const [templates, setTemplates] = useState([])
+  const [customers, setCustomers] = useState(readLocalCustomers)
+  const [messages, setMessages] = useState(readLocalMessages)
+  const [templates, setTemplates] = useState(readLocalTemplates)
   const [selectedCustomerId, setSelectedCustomerId] = useState(null)
-  const [recentCity, setRecentCity] = useState(() => localStorage.getItem('recentCity') || 'Akola')
+  const [recentCity, setRecentCity] = useState(() => localStorage.getItem('recentCity') || '')
+  const [savedCities, setSavedCities] = useState(readSavedCities)
   const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
@@ -47,7 +53,7 @@ function App() {
         unsubscribeTemplates = subscribeTemplates(setTemplates, setLoadError)
       })
       .catch((error) => {
-        setLoadError(error instanceof Error ? error.message : 'Unable to connect to Firebase.')
+        setLoadError(error instanceof Error ? error.message : 'Unable to connect to live sync.')
       })
 
     return () => {
@@ -58,6 +64,18 @@ function App() {
     }
   }, [])
 
+  useEffect(() => {
+    function refreshLocalData() {
+      if (isFirebaseConfigured) return
+      setCustomers(readLocalCustomers())
+      setMessages(readLocalMessages())
+      setTemplates(readLocalTemplates())
+    }
+
+    window.addEventListener('sangliwala-local-data', refreshLocalData)
+    return () => window.removeEventListener('sangliwala-local-data', refreshLocalData)
+  }, [])
+
   const sortedMessages = useMemo(
     () =>
       [...messages].sort((a, b) =>
@@ -66,14 +84,28 @@ function App() {
     [messages],
   )
 
+  const cityOptions = useMemo(
+    () => uniqueCities([...savedCities, ...customers.map((customer) => customer.city)]),
+    [customers, savedCities],
+  )
+
   function navigate(page) {
     if (page !== 'customers') setSelectedCustomerId(null)
     setActivePage(page)
   }
 
   function rememberCity(city) {
+    if (!city) return
     setRecentCity(city)
     localStorage.setItem('recentCity', city)
+  }
+
+  function saveCity(city) {
+    const nextCities = saveCityOption(city, cityOptions)
+    setSavedCities(nextCities)
+    const savedCity = nextCities.find((item) => item.toLowerCase() === String(city).trim().toLowerCase())
+    if (savedCity) rememberCity(savedCity)
+    return savedCity || ''
   }
 
   async function saveCustomerWorkflow(payload) {
@@ -160,10 +192,12 @@ function App() {
     dashboard: <Dashboard customers={customers} messages={messages} />,
     customers: (
       <Customers
+        cityOptions={cityOptions}
         customers={customers}
         messages={sortedMessages}
         onBulkDelete={deleteCustomerRecords}
         onDeleteCustomer={deleteCustomerRecord}
+        onSaveCity={saveCity}
         onOpenCustomer={openCustomer}
         onSendMessage={sendMessageToCustomer}
         onUpdateCustomer={updateCustomerRecord}
@@ -173,7 +207,9 @@ function App() {
     ),
     'new-customer': (
       <NewCustomer
+        cityOptions={cityOptions}
         customers={customers}
+        onSaveCity={saveCity}
         onSaveCustomer={saveCustomerWorkflow}
         recentCity={recentCity}
         setRecentCity={rememberCity}
@@ -182,18 +218,23 @@ function App() {
     ),
     messages: <Messages customers={customers} messages={sortedMessages} templates={templates} />,
     templates: <Templates templates={templates} />,
-    analytics: <Analytics customers={customers} />,
+    analytics: <Analytics customers={customers} messages={sortedMessages} />,
     settings: <Settings />,
+    about: <About />,
+  }
+
+  if (!isLoggedIn) {
+    return <LoginScreen onLogin={() => setIsLoggedIn(true)} />
   }
 
   return (
-    <AppShell activePage={activePage} onNavigate={navigate}>
+    <AppShell activePage={activePage} onLogout={() => setIsLoggedIn(false)} onNavigate={navigate}>
       {!isFirebaseConfigured ? (
         <div className="mb-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            Firebase is not configured yet. Add your Firebase web app values in `src/services/firebaseConfig.js` to load and save real customer data.
-            Missing: {firebaseConfigStatus.missingKeys.join(', ')}.
+            Live data connection needs setup before customer records can sync.
+            Missing keys: {firebaseConfigStatus.missingKeys.join(', ')}.
           </span>
         </div>
       ) : null}
@@ -203,8 +244,9 @@ function App() {
         </div>
       ) : null}
       {pages[activePage] || pages.dashboard}
-      <footer className="mt-8 text-center text-xs font-semibold text-[#71717A]">
-        Frontend-only Vercel app. Firebase stores data, and WhatsApp opens with a prefilled api.whatsapp.com message.
+      <footer className="mt-8 flex flex-col items-center justify-center gap-2 rounded-2xl border border-white/70 bg-white/80 px-4 py-4 text-center text-xs font-bold text-[#71717A] shadow-[0_8px_30px_rgba(0,0,0,.04)] sm:flex-row">
+        <img alt="WebReich" className="h-7 w-auto object-contain" src="/brand.png" />
+        <span>Developed by WebReich for Sangliwala Showroom.</span>
       </footer>
     </AppShell>
   )

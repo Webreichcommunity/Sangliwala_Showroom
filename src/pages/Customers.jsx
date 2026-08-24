@@ -2,11 +2,13 @@ import { CustomerProfile } from '../components/customers/CustomerProfile'
 import { CustomerTable } from '../components/customers/CustomerTable'
 
 export function Customers({
+  cityOptions,
   customers,
   messages,
   onBulkDelete,
   onDeleteCustomer,
   onOpenCustomer,
+  onSaveCity,
   onSendMessage,
   onUpdateCustomer,
   selectedCustomerId,
@@ -27,10 +29,12 @@ export function Customers({
 
   return (
     <CustomerTable
+      cityOptions={cityOptions}
       customers={customers}
       onBulkDelete={onBulkDelete}
       onDeleteCustomer={onDeleteCustomer}
       onOpenCustomer={onOpenCustomer}
+      onSaveCity={onSaveCity}
       onUpdateCustomer={onUpdateCustomer}
     />
   )

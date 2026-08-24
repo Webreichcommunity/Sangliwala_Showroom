@@ -54,3 +54,27 @@ export function getAgeGroup(age) {
   if (value <= 60) return '46-60'
   return '60+'
 }
+
+export function calculateAge(dob) {
+  const date = toComparableDate(dob)
+  if (!date) return null
+
+  const today = new Date()
+  const birthDate = new Date(`${date}T00:00:00`)
+  let age = today.getFullYear() - birthDate.getFullYear()
+  const monthDiff = today.getMonth() - birthDate.getMonth()
+
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+    age -= 1
+  }
+
+  return age >= 0 ? age : null
+}
+
+export function getCustomerAge(customer = {}) {
+  const dobAge = calculateAge(customer.dob)
+  if (dobAge !== null) return dobAge
+
+  const value = Number(customer.age)
+  return Number.isNaN(value) ? null : value
+}

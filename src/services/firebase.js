@@ -22,16 +22,16 @@ function getFriendlyAuthError(error) {
 
   if (code === 'auth/admin-restricted-operation' || code === 'auth/operation-not-allowed') {
     return new Error(
-      'Firebase Anonymous Auth is not enabled. Open Firebase Console > Authentication > Sign-in method, enable Anonymous, then refresh this app.',
+      'Live sync sign-in is not enabled yet. Enable anonymous sign-in for this app, then refresh.',
     )
   }
 
-  return error instanceof Error ? error : new Error('Unable to connect to Firebase Authentication.')
+  return error instanceof Error ? error : new Error('Unable to connect to live sync.')
 }
 
 export function ensureFirebaseSession() {
   if (!isFirebaseConfigured || !auth) {
-    return Promise.reject(new Error('Firebase is not configured. Add your Firebase web app values in src/services/firebaseConfig.js.'))
+    return Promise.reject(new Error('Live sync is not configured yet.'))
   }
 
   if (!authPromise) {

@@ -1,35 +1,76 @@
-import { Bell, Search } from 'lucide-react'
+import { Bell, Download, Menu } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { MobileNav } from './MobileNav'
 import { Sidebar } from './Sidebar'
 
-export function AppShell({ activePage, children, onNavigate }) {
+export function AppShell({ activePage, children, onLogout, onNavigate }) {
+  const [installPrompt, setInstallPrompt] = useState(null)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  useEffect(() => {
+    function handleBeforeInstallPrompt(event) {
+      event.preventDefault()
+      setInstallPrompt(event)
+    }
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+  }, [])
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
+  }, [activePage])
+
+  async function installApp() {
+    if (!installPrompt) return
+    installPrompt.prompt()
+    await installPrompt.userChoice
+    setInstallPrompt(null)
+  }
+
   return (
     <div className="min-h-screen bg-[#F5F5F7] text-[#18181B]">
-      <Sidebar activePage={activePage} onNavigate={onNavigate} />
-      <main className="mx-auto min-h-screen max-w-[1520px] px-4 pb-24 pt-4 lg:pl-72 lg:pr-6">
-        <header className="mb-5 flex min-h-20 items-center justify-between gap-3 rounded-[20px] border border-white/65 bg-white/80 px-4 py-3 shadow-[0_8px_30px_rgba(0,0,0,.05)] backdrop-blur-xl lg:px-5">
-          <button className="flex items-center text-left lg:hidden" onClick={() => onNavigate('dashboard')} type="button">
-            <img alt="Sangliwala Showroom" className="h-16 w-auto max-w-[180px] rounded-none object-contain" src="/logo.PNG" />
+      <Sidebar activePage={activePage} onLogout={onLogout} onNavigate={onNavigate} />
+      <MobileNav activePage={activePage} onClose={() => setMobileMenuOpen(false)} onNavigate={onNavigate} open={mobileMenuOpen} />
+      <main className="mx-auto min-h-screen max-w-[1520px] px-3 pb-8 pt-3 sm:px-4 lg:pl-72 lg:pr-6">
+        <header className="mb-5 flex min-h-20 items-center justify-between gap-3 rounded-[22px] border border-white/70 bg-white/78 px-3 py-3 text-[#18181B] shadow-[0_14px_44px_rgba(24,24,27,.08)] backdrop-blur-2xl lg:px-5">
+          <button
+            className="grid h-11 w-11 place-items-center rounded-2xl border border-[#E4E4E7] bg-white/80 text-[#18181B] shadow-sm lg:hidden"
+            onClick={() => setMobileMenuOpen(true)}
+            title="Open menu"
+            type="button"
+          >
+            <Menu className="h-5 w-5" />
           </button>
 
-          <div className="hidden min-w-0 flex-1 items-center gap-3 rounded-2xl bg-zinc-100 px-3 py-2 lg:flex">
-            <Search className="h-4 w-4 text-[#71717A]" />
-            <input
-              className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-[#71717A]"
-              placeholder="Search customers, messages, templates..."
-              type="search"
-            />
+          <button className="flex min-w-0 items-center text-left lg:hidden" onClick={() => onNavigate('dashboard')} type="button">
+            <img alt="Sangliwala Showroom" className="h-14 w-auto max-w-[170px] object-contain" src="/logo.PNG" />
+          </button>
+
+          <div className="hidden lg:block">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#71717A]">Sangliwala Showroom</p>
+            <p className="text-lg font-semibold">Customer Management</p>
           </div>
 
           <div className="ml-auto flex items-center gap-2">
-            <button className="grid h-10 w-10 place-items-center rounded-xl border border-[#E4E4E7] bg-white text-[#71717A]" title="Notifications" type="button">
+            {installPrompt ? (
+              <button
+                className="flex h-10 items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white/80 px-3 text-sm font-medium text-[#18181B]"
+                onClick={installApp}
+                type="button"
+              >
+                <Download className="h-4 w-4" />
+                <span className="hidden sm:inline">Install App</span>
+              </button>
+            ) : null}
+            <button className="grid h-10 w-10 place-items-center rounded-xl border border-[#E4E4E7] bg-white/80 text-[#71717A]" title="Notifications" type="button">
               <Bell className="h-4 w-4" />
             </button>
-            <div className="hidden items-center gap-3 rounded-2xl border border-[#E4E4E7] bg-white px-3 py-2 sm:flex">
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-zinc-900 text-xs font-black text-white">SS</span>
+            <div className="hidden items-center gap-3 rounded-2xl border border-[#E4E4E7] bg-white/80 px-3 py-2 text-[#18181B] sm:flex">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-[#E11D2E] via-[#C026D3] to-[#F97316] text-xs font-semibold text-white">SS</span>
               <span className="grid text-left">
-                <span className="text-sm font-bold">Showroom Staff</span>
-                <span className="text-xs font-semibold text-[#71717A]">Akola Branch</span>
+                <span className="text-sm font-medium">Showroom Staff</span>
+                <span className="text-xs font-medium text-[#71717A]">Akola Branch</span>
               </span>
             </div>
           </div>
@@ -37,7 +78,6 @@ export function AppShell({ activePage, children, onNavigate }) {
 
         {children}
       </main>
-      <MobileNav activePage={activePage} onNavigate={onNavigate} />
     </div>
   )
 }

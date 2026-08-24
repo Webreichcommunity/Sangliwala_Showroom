@@ -11,4 +11,4 @@ export function Field({ label, error, children, className }) {
 }
 
 export const inputClassName =
-  'h-11 w-full rounded-xl border border-[#E4E4E7] bg-white px-3 text-base text-[#18181B] outline-none transition placeholder:text-zinc-400 focus:border-[#E11D2E] focus:ring-4 focus:ring-red-100 sm:text-sm'
+  'h-11 w-full rounded-xl border border-[#E4E4E7] bg-white/90 px-3 text-base font-normal text-[#18181B] outline-none transition placeholder:text-zinc-400 focus:border-[#E11D2E] focus:ring-4 focus:ring-red-100 sm:text-sm'

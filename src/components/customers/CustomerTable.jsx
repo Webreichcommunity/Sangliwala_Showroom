@@ -1,21 +1,19 @@
-import { Download, Edit3, Eye, Search, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Edit3, Eye, Plus, Search, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { cities, messageStatusOptions } from '../../data/appConfig'
+import { messageStatusOptions } from '../../data/appConfig'
+import { requireAdminPassword } from '../../utils/adminAuth'
 import { cn } from '../../utils/classNames'
 import { downloadCustomersCsv } from '../../utils/exportCsv'
-import { compactPhone, formatPhone, getTodayInputValue, toComparableDate, withCountryCode } from '../../utils/format'
+import { calculateAge, compactPhone, formatDisplayDate, formatPhone, getCustomerAge, getTodayInputValue, toComparableDate, withCountryCode } from '../../utils/format'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Field, inputClassName } from '../ui/Field'
 import { StatusBadge } from '../ui/StatusBadge'
 
-const filterOptions = {
-  date: ['All Dates', 'Today', 'Yesterday', 'Last 7 Days', 'Last 30 Days', 'This Month'],
-  city: ['City', ...cities],
-  gender: ['Gender', 'Male', 'Female', 'Other'],
-  status: messageStatusOptions,
-  sort: ['Newest First', 'Name A-Z', 'City', 'Message Status'],
-}
+const dateFilterOptions = ['All Dates', 'Today', 'Yesterday', 'Last 7 Days', 'Last 30 Days', 'This Month']
+const genderFilterOptions = ['Gender', 'Male', 'Female', 'Other']
+const sortFilterOptions = ['Newest First', 'Name A-Z', 'City', 'Message Status']
+const pageSize = 100
 
 const genderOptions = ['Male', 'Female', 'Other']
 
@@ -38,10 +36,12 @@ function dateMatches(filter, value) {
   return true
 }
 
-export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpenCustomer, onUpdateCustomer }) {
+export function CustomerTable({ cityOptions = [], customers, onBulkDelete, onDeleteCustomer, onOpenCustomer, onSaveCity, onUpdateCustomer }) {
   const [search, setSearch] = useState('')
   const [selectedIds, setSelectedIds] = useState([])
+  const [expandedCustomerId, setExpandedCustomerId] = useState('')
   const [editingCustomer, setEditingCustomer] = useState(null)
+  const [editNewCity, setEditNewCity] = useState('')
   const [saving, setSaving] = useState(false)
   const [filters, setFilters] = useState({
     date: 'All Dates',
@@ -75,13 +75,26 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
   }, [customers, filters, search])
 
   const allFilteredSelected = filteredCustomers.length > 0 && filteredCustomers.every((customer) => selectedIds.includes(customer.id))
+  const pageCount = Math.max(1, Math.ceil(filteredCustomers.length / pageSize))
+  const [page, setPage] = useState(1)
+  const safePage = Math.min(page, pageCount)
+  const pageCustomers = filteredCustomers.slice((safePage - 1) * pageSize, safePage * pageSize)
+  const filterOptions = {
+    date: dateFilterOptions,
+    city: ['City', ...cityOptions],
+    gender: genderFilterOptions,
+    status: messageStatusOptions,
+    sort: sortFilterOptions,
+  }
 
   function setFilter(field, value) {
+    setPage(1)
     setFilters((current) => ({ ...current, [field]: value }))
   }
 
   function resetFilters() {
     setSearch('')
+    setPage(1)
     setSelectedIds([])
     setFilters({
       date: 'All Dates',
@@ -111,6 +124,7 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
 
   async function deleteSelected() {
     if (!selectedIds.length) return
+    if (!requireAdminPassword('delete selected customers')) return
     if (!window.confirm(`Delete ${selectedIds.length} selected customers?`)) return
     await onBulkDelete(selectedIds)
     setSelectedIds([])
@@ -118,9 +132,20 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
 
   async function deleteFiltered() {
     if (!filteredCustomers.length) return
+    if (!requireAdminPassword('delete filtered customers')) return
     if (!window.confirm(`Delete ${filteredCustomers.length} filtered customers?`)) return
     await onBulkDelete(filteredCustomers.map((customer) => customer.id))
     setSelectedIds([])
+  }
+
+  function exportCustomers(items, fileName) {
+    if (!requireAdminPassword('export customer data')) return
+    downloadCustomersCsv(items, fileName)
+  }
+
+  async function deleteOne(customerId) {
+    if (!requireAdminPassword('delete this customer')) return
+    await onDeleteCustomer(customerId)
   }
 
   async function saveEdit(event) {
@@ -130,9 +155,19 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
     await onUpdateCustomer(editingCustomer.id, {
       ...editingCustomer,
       phone: compactPhone(editingCustomer.phone),
+      age: calculateAge(editingCustomer.dob),
     })
     setSaving(false)
     setEditingCustomer(null)
+    setEditNewCity('')
+  }
+
+  function createEditCity() {
+    const city = editNewCity.trim()
+    if (!city) return
+    const savedCity = onSaveCity ? onSaveCity(city) : city
+    setEditingCustomer((current) => ({ ...current, city: savedCity || city }))
+    setEditNewCity('')
   }
 
   return (
@@ -145,11 +180,11 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => downloadCustomersCsv(customers, 'all-customers.csv')} variant="secondary">
+          <Button onClick={() => exportCustomers(customers, 'all-customers.csv')} variant="secondary">
             <Download className="h-4 w-4" />
-            Export All
+            Export Excel
           </Button>
-          <Button onClick={() => downloadCustomersCsv(filteredCustomers, 'filtered-customers.csv')} variant="secondary">
+          <Button onClick={() => exportCustomers(filteredCustomers, 'filtered-customers.csv')} variant="secondary">
             <Download className="h-4 w-4" />
             Export Filtered
           </Button>
@@ -163,8 +198,11 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
             <Search className="h-4 w-4 text-[#71717A]" />
             <input
               className="h-10 w-full bg-transparent text-base font-semibold outline-none placeholder:text-[#71717A] sm:text-sm"
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search customers..."
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setPage(1)
+              }}
+              placeholder="Search by customer name or phone number..."
               type="search"
               value={search}
             />
@@ -224,13 +262,28 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
                 />
               </Field>
               <Field label="City">
-                <select
-                  className={inputClassName}
-                  onChange={(event) => setEditingCustomer((current) => ({ ...current, city: event.target.value }))}
-                  value={editingCustomer.city || 'Akola'}
-                >
-                  {cities.map((city) => <option key={city} value={city}>{city}</option>)}
-                </select>
+                <div className="grid gap-2">
+                  <select
+                    className={inputClassName}
+                    onChange={(event) => setEditingCustomer((current) => ({ ...current, city: event.target.value }))}
+                    value={editingCustomer.city || ''}
+                  >
+                    <option value="">Select city</option>
+                    {cityOptions.map((city) => <option key={city} value={city}>{city}</option>)}
+                  </select>
+                  <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                    <input
+                      className={inputClassName}
+                      onChange={(event) => setEditNewCity(event.target.value)}
+                      placeholder="Create city"
+                      value={editNewCity}
+                    />
+                    <Button onClick={createEditCity} variant="secondary">
+                      <Plus className="h-4 w-4" />
+                      Add
+                    </Button>
+                  </div>
+                </div>
               </Field>
               <Field label="Gender">
                 <select
@@ -241,6 +294,14 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
                   <option value="">Not selected</option>
                   {genderOptions.map((gender) => <option key={gender} value={gender}>{gender}</option>)}
                 </select>
+              </Field>
+              <Field label="DOB">
+                <input
+                  className={inputClassName}
+                  onChange={(event) => setEditingCustomer((current) => ({ ...current, dob: event.target.value }))}
+                  type="date"
+                  value={toComparableDate(editingCustomer.dob)}
+                />
               </Field>
               <Field label="Purchase Date">
                 <input
@@ -267,7 +328,7 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
       ) : null}
 
       <Card className="overflow-hidden">
-        <div className="hidden grid-cols-[.25fr_1.2fr_1fr_.65fr_.75fr_.75fr_.7fr] gap-4 border-b border-[#E4E4E7] bg-zinc-50 px-5 py-3 text-xs font-black uppercase tracking-wide text-[#71717A] md:grid">
+        <div className="hidden grid-cols-[.25fr_1.2fr_1fr_.65fr_.75fr_.75fr_.7fr_.75fr] gap-4 border-b border-[#E4E4E7] bg-zinc-50 px-5 py-3 text-xs font-black uppercase tracking-wide text-[#71717A] md:grid">
           <input checked={allFilteredSelected} className="accent-[#E11D2E]" onChange={toggleFiltered} type="checkbox" />
           <span>Name</span>
           <span>Mobile</span>
@@ -279,37 +340,96 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
         </div>
 
         <div className="divide-y divide-[#E4E4E7]">
-          {filteredCustomers.map((customer) => {
+          {pageCustomers.map((customer) => {
             const status = customer.lastMessageStatus || customer.status || 'Not Sent'
             const selected = selectedIds.includes(customer.id)
+            const expanded = expandedCustomerId === customer.id
             return (
               <div
                 className={cn(
-                  'grid gap-3 px-5 py-4 transition hover:bg-zinc-50 md:grid-cols-[.25fr_1.2fr_1fr_.65fr_.75fr_.75fr_.7fr] md:items-center md:gap-4',
+                  'grid transition hover:bg-zinc-50 md:grid-cols-[.25fr_1.2fr_1fr_.65fr_.75fr_.75fr_.7fr_.75fr] md:items-center md:gap-4 md:px-5 md:py-4',
                   selected && 'bg-red-50/40',
                 )}
                 key={customer.id}
               >
-                <input checked={selected} className="h-4 w-4 accent-[#E11D2E]" onChange={() => toggleCustomer(customer.id)} type="checkbox" />
-                <button className="text-left font-black text-[#18181B]" onClick={() => onOpenCustomer(customer.id)} type="button">
+                <input checked={selected} className="hidden h-4 w-4 accent-[#E11D2E] md:block" onChange={() => toggleCustomer(customer.id)} title="Select customer" type="checkbox" />
+                <button className="hidden min-w-0 text-left font-black text-[#18181B] md:block" onClick={() => onOpenCustomer(customer.id)} type="button">
                   {customer.name}
                 </button>
-                <span className="text-sm font-semibold text-[#71717A]">{withCountryCode(customer.phone)}</span>
-                <span className="text-sm font-semibold text-[#18181B]">{customer.gender || '-'}</span>
-                <span className="text-sm font-semibold text-[#18181B]">{customer.city}</span>
-                <span className="text-sm font-semibold text-[#18181B]">{customer.totalMessages || 0} times</span>
-                <span><StatusBadge compact status={status} /></span>
-                <span className="flex items-center gap-1 md:justify-end">
+                <span className="hidden text-sm font-semibold text-[#71717A] md:block">
+                  <span className="font-black text-[#18181B] md:hidden">Mobile: </span>
+                  {withCountryCode(customer.phone)}
+                </span>
+                <span className="hidden text-sm font-semibold text-[#18181B] md:block">
+                  <span className="font-black md:hidden">Gender: </span>
+                  {customer.gender || '-'}
+                </span>
+                <span className="hidden text-sm font-semibold text-[#18181B] md:block">
+                  <span className="font-black md:hidden">City: </span>
+                  {customer.city || '-'}
+                </span>
+                <span className="hidden text-sm font-semibold text-[#18181B] md:block">
+                  <span className="font-black md:hidden">Messages: </span>
+                  {customer.totalMessages || 0} times
+                </span>
+                <span className="hidden md:block"><StatusBadge compact status={status} /></span>
+                <span className="hidden items-center gap-1 md:flex md:justify-end">
                   <button className="grid h-9 w-9 place-items-center rounded-lg text-[#71717A] hover:bg-zinc-100 hover:text-[#18181B]" onClick={() => onOpenCustomer(customer.id)} title="View" type="button">
                     <Eye className="h-4 w-4" />
                   </button>
                   <button className="grid h-9 w-9 place-items-center rounded-lg text-[#71717A] hover:bg-zinc-100 hover:text-[#18181B]" onClick={() => setEditingCustomer(customer)} title="Edit" type="button">
                     <Edit3 className="h-4 w-4" />
                   </button>
-                  <button className="grid h-9 w-9 place-items-center rounded-lg text-[#DC2626] hover:bg-red-50" onClick={() => onDeleteCustomer(customer.id)} title="Delete" type="button">
+                  <button className="grid h-9 w-9 place-items-center rounded-lg text-[#DC2626] hover:bg-red-50" onClick={() => deleteOne(customer.id)} title="Delete" type="button">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </span>
+
+                <div className={cn('md:hidden', selected && 'bg-red-50/40')}>
+                  <div className="flex items-center gap-3 px-4 py-3">
+                    <input checked={selected} className="h-4 w-4 accent-[#E11D2E]" onChange={() => toggleCustomer(customer.id)} title="Select customer" type="checkbox" />
+                    <button className="min-w-0 flex-1 text-left" onClick={() => setExpandedCustomerId(expanded ? '' : customer.id)} type="button">
+                      <p className="truncate font-black text-[#18181B]">{customer.name}</p>
+                      <p className="text-sm font-semibold text-[#71717A]">{withCountryCode(customer.phone)}</p>
+                    </button>
+                    <button className="grid h-9 w-9 place-items-center rounded-lg bg-zinc-100 text-[#71717A]" onClick={() => setExpandedCustomerId(expanded ? '' : customer.id)} type="button">
+                      <ChevronDown className={cn('h-4 w-4 transition', expanded && 'rotate-180')} />
+                    </button>
+                  </div>
+                  {expanded ? (
+                    <div className="mx-3 mb-3 grid gap-3 rounded-xl border border-[#E4E4E7] bg-zinc-50 p-3 text-sm font-semibold">
+                      <div className="grid grid-cols-2 gap-2">
+                        <span className="text-[#71717A]">City</span>
+                        <span className="text-right text-[#18181B]">{customer.city || '-'}</span>
+                        <span className="text-[#71717A]">Gender</span>
+                        <span className="text-right text-[#18181B]">{customer.gender || '-'}</span>
+                        <span className="text-[#71717A]">Age</span>
+                        <span className="text-right text-[#18181B]">{getCustomerAge(customer) ?? '-'}</span>
+                        <span className="text-[#71717A]">DOB</span>
+                        <span className="text-right text-[#18181B]">{formatDisplayDate(customer.dob)}</span>
+                        <span className="text-[#71717A]">Messages</span>
+                        <span className="text-right text-[#18181B]">{customer.totalMessages || 0} times</span>
+                        <span className="text-[#71717A]">Date</span>
+                        <span className="text-right text-[#18181B]">{formatDisplayDate(customer.purchaseDate || customer.createdAt)}</span>
+                      </div>
+                      {customer.address ? <p className="rounded-lg bg-white p-3 text-[#71717A]">{customer.address}</p> : null}
+                      <div className="flex items-center justify-between gap-2">
+                        <StatusBadge compact status={status} />
+                        <div className="flex items-center gap-1">
+                          <button className="grid h-9 w-9 place-items-center rounded-lg bg-white text-[#71717A]" onClick={() => onOpenCustomer(customer.id)} title="View" type="button">
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          <button className="grid h-9 w-9 place-items-center rounded-lg bg-white text-[#71717A]" onClick={() => setEditingCustomer(customer)} title="Edit" type="button">
+                            <Edit3 className="h-4 w-4" />
+                          </button>
+                          <button className="grid h-9 w-9 place-items-center rounded-lg bg-white text-[#DC2626]" onClick={() => deleteOne(customer.id)} title="Delete" type="button">
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
               </div>
             )
           })}
@@ -320,6 +440,22 @@ export function CustomerTable({ customers, onBulkDelete, onDeleteCustomer, onOpe
           ) : null}
         </div>
       </Card>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E4E4E7] bg-white px-4 py-3 text-sm font-bold text-[#71717A]">
+        <span>
+          Page {safePage} of {pageCount} - Showing {pageCustomers.length} of {filteredCustomers.length}
+        </span>
+        <div className="flex items-center gap-2">
+          <Button disabled={safePage <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} variant="secondary">
+            <ChevronLeft className="h-4 w-4" />
+            Prev
+          </Button>
+          <Button disabled={safePage >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))} variant="secondary">
+            Next
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

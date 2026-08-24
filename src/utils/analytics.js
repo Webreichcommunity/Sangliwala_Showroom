@@ -1,10 +1,10 @@
 import { emptyAnalytics } from '../data/appConfig'
-import { getAgeGroup, getTodayInputValue, toComparableDate } from './format'
+import { getAgeGroup, getCustomerAge, getTodayInputValue, toComparableDate } from './format'
 
 export function buildAnalytics(customers = []) {
   const ageGroups = emptyAnalytics.ageGroups.map((group) => ({
     ...group,
-    value: customers.filter((customer) => getAgeGroup(customer.age) === group.label).length,
+    value: customers.filter((customer) => getAgeGroup(getCustomerAge(customer)) === group.label).length,
   }))
 
   const cityMap = customers.reduce((acc, customer) => {

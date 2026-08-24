@@ -13,29 +13,43 @@ import {
 } from 'firebase/firestore'
 import { db, ensureFirebaseSession, isFirebaseConfigured } from './firebase'
 import { appSettings } from './firebaseConfig'
+import {
+  createLocalCustomer,
+  createLocalMessageLog,
+  createLocalTemplate,
+  deleteLocalCustomer,
+  deleteLocalCustomers,
+  deleteLocalTemplate,
+  mirrorLocalData,
+  readLocalCustomers,
+  readLocalMessages,
+  readLocalTemplates,
+  updateLocalCustomer,
+  updateLocalTemplate,
+} from '../utils/localDataStore'
 
 const businessId = appSettings.businessId
 
 async function requireFirebase() {
   if (!isFirebaseConfigured || !db) {
-    throw new Error('Firebase is not configured. Add your Firebase web app values in src/services/firebaseConfig.js.')
+    throw new Error('Live sync is not configured yet.')
   }
   await ensureFirebaseSession()
 }
 
 function getFirestoreErrorMessage(error) {
   if (error?.code === 'permission-denied') {
-    return 'Firestore permission denied. Enable Anonymous Auth and publish firestore.rules in Firebase Console > Firestore Database > Rules.'
+    return 'Live sync permission denied. Check the app access rules and sign-in settings.'
   }
 
-  return error instanceof Error ? error.message : 'Unable to read Firestore data.'
+  return error instanceof Error ? error.message : 'Unable to read live data.'
 }
 
 function throwFriendlyFirestoreError(error) {
   throw new Error(getFirestoreErrorMessage(error))
 }
 
-function subscribeToCollection(collectionName, callback, fallback = [], onError = () => {}) {
+function subscribeToCollection(collectionName, callback, fallback = [], onError = () => {}, localType = '') {
   if (!isFirebaseConfigured || !db) {
     callback(fallback)
     return () => {}
@@ -57,6 +71,7 @@ function subscribeToCollection(collectionName, callback, fallback = [], onError 
           const bDate = typeof b.createdAt?.toMillis === 'function' ? b.createdAt.toMillis() : 0
           return bDate - aDate
         })
+      if (localType) mirrorLocalData(localType, items)
       callback(items)
     },
     (error) => onError(getFirestoreErrorMessage(error)),
@@ -64,16 +79,16 @@ function subscribeToCollection(collectionName, callback, fallback = [], onError 
 }
 
 export function subscribeCustomers(callback, onError) {
-  return subscribeToCollection('customers', callback, [], onError)
+  return subscribeToCollection('customers', callback, readLocalCustomers(), onError, 'customers')
 }
 
 export function subscribeMessages(callback, onError) {
-  return subscribeToCollection('messages', callback, [], onError)
+  return subscribeToCollection('messages', callback, readLocalMessages(), onError, 'messages')
 }
 
 export function subscribeTemplates(callback, onError = () => {}) {
   if (!isFirebaseConfigured || !db) {
-    callback([])
+    callback(readLocalTemplates())
     return () => {}
   }
 
@@ -89,6 +104,7 @@ export function subscribeTemplates(callback, onError = () => {}) {
       const items = snapshot.docs
         .map((item) => ({ id: item.id, ...item.data() }))
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
+      mirrorLocalData('templates', items)
       callback(items)
     },
     (error) => onError(getFirestoreErrorMessage(error)),
@@ -96,6 +112,10 @@ export function subscribeTemplates(callback, onError = () => {}) {
 }
 
 export async function createCustomer(customer) {
+  if (!isFirebaseConfigured || !db) {
+    return createLocalCustomer(customer)
+  }
+
   await requireFirebase()
 
   try {
@@ -105,6 +125,7 @@ export async function createCustomer(customer) {
       phone: customer.phone,
       gender: customer.gender || '',
       city: customer.city,
+      dob: customer.dob || '',
       age: customer.age ? Number(customer.age) : null,
       address: customer.address || '',
       purchaseDate: customer.purchaseDate,
@@ -121,6 +142,10 @@ export async function createCustomer(customer) {
 }
 
 export async function createMessageLog({ customer, message, templateId, status = 'Opened WhatsApp' }) {
+  if (!isFirebaseConfigured || !db) {
+    return createLocalMessageLog({ customer, message, templateId, status })
+  }
+
   await requireFirebase()
 
   try {
@@ -157,6 +182,10 @@ export async function createMessageLog({ customer, message, templateId, status =
 }
 
 export async function createTemplate(template) {
+  if (!isFirebaseConfigured || !db) {
+    return createLocalTemplate(template)
+  }
+
   await requireFirebase()
 
   try {
@@ -175,7 +204,49 @@ export async function createTemplate(template) {
   }
 }
 
+export async function updateTemplate(templateId, template) {
+  if (!isFirebaseConfigured || !db) {
+    return updateLocalTemplate(templateId, template)
+  }
+
+  await requireFirebase()
+
+  try {
+    await updateDoc(doc(db, 'templates', templateId), {
+      name: template.name,
+      content: template.content,
+      updatedAt: serverTimestamp(),
+    })
+
+    return { id: templateId, ...template, active: true }
+  } catch (error) {
+    throwFriendlyFirestoreError(error)
+  }
+}
+
+export async function deleteTemplate(templateId) {
+  if (!isFirebaseConfigured || !db) {
+    deleteLocalTemplate(templateId)
+    return
+  }
+
+  await requireFirebase()
+
+  try {
+    await updateDoc(doc(db, 'templates', templateId), {
+      active: false,
+      updatedAt: serverTimestamp(),
+    })
+  } catch (error) {
+    throwFriendlyFirestoreError(error)
+  }
+}
+
 export async function updateCustomer(customerId, customer) {
+  if (!isFirebaseConfigured || !db) {
+    return updateLocalCustomer(customerId, customer)
+  }
+
   await requireFirebase()
 
   await updateDoc(doc(db, 'customers', customerId), {
@@ -183,6 +254,7 @@ export async function updateCustomer(customerId, customer) {
     phone: customer.phone,
     gender: customer.gender || '',
     city: customer.city,
+    dob: customer.dob || '',
     age: customer.age ? Number(customer.age) : null,
     address: customer.address || '',
     purchaseDate: customer.purchaseDate,
@@ -193,11 +265,21 @@ export async function updateCustomer(customerId, customer) {
 }
 
 export async function deleteCustomer(customerId) {
+  if (!isFirebaseConfigured || !db) {
+    deleteLocalCustomer(customerId)
+    return
+  }
+
   await requireFirebase()
   await deleteDoc(doc(db, 'customers', customerId))
 }
 
 export async function deleteCustomers(customerIds) {
+  if (!isFirebaseConfigured || !db) {
+    deleteLocalCustomers(customerIds)
+    return
+  }
+
   await requireFirebase()
 
   for (let index = 0; index < customerIds.length; index += 450) {
