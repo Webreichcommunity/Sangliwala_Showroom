@@ -273,7 +273,10 @@ export function CustomerEntryForm({
             {matchingCustomer ? (
               <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm font-medium text-[#B91C1C] md:col-span-2">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                Existing customer found. Details are filled automatically.
+                <span>
+                  This customer is already saved with us. Details are filled automatically
+                  {matchingCustomer.createdByName ? ` by ${matchingCustomer.createdByName}` : ''}.
+                </span>
               </div>
             ) : null}
 

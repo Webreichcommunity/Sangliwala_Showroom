@@ -1,5 +1,18 @@
 export const cities = []
 
+export const pageAccessOptions = [
+  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'customers', label: 'Customers' },
+  { id: 'new-customer', label: 'New Customer' },
+  { id: 'messages', label: 'Messages' },
+  { id: 'templates', label: 'Templates' },
+  { id: 'analytics', label: 'Analytics' },
+  { id: 'settings', label: 'Settings' },
+  { id: 'about', label: 'About WebReich' },
+]
+
+export const superAdminPageAccess = [...pageAccessOptions.map((page) => page.id), 'admin-users']
+
 export const emptyAnalytics = {
   ageGroups: [
     { label: 'Below 18', value: 0 },

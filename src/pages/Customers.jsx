@@ -2,6 +2,7 @@ import { CustomerProfile } from '../components/customers/CustomerProfile'
 import { CustomerTable } from '../components/customers/CustomerTable'
 
 export function Customers({
+  canManageData = false,
   cityOptions,
   customers,
   messages,
@@ -29,6 +30,7 @@ export function Customers({
 
   return (
     <CustomerTable
+      canManageData={canManageData}
       cityOptions={cityOptions}
       customers={customers}
       onBulkDelete={onBulkDelete}

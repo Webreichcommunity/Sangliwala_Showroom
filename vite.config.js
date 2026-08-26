@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      selfDestroying: true,
+      injectRegister: false,
       registerType: 'autoUpdate',
       includeAssets: ['logo.PNG', 'brand.png'],
       manifest: {

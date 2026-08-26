@@ -1,13 +1,23 @@
-import { initializeApp } from 'firebase/app'
-import { getAuth, signInAnonymously } from 'firebase/auth'
-import { getFirestore } from 'firebase/firestore'
+import { getApp, getApps, initializeApp } from 'firebase/app'
+import { getAuth } from 'firebase/auth'
+import { enableIndexedDbPersistence, getFirestore } from 'firebase/firestore'
 import { firebaseConfig } from './firebaseConfig'
 
 export const isFirebaseConfigured = Object.values(firebaseConfig).every(Boolean)
 
-export const firebaseApp = isFirebaseConfigured ? initializeApp(firebaseConfig) : null
+const firebaseAppName = `sangliwala-showroom-${firebaseConfig.projectId || 'default'}`
+
+export const firebaseApp = isFirebaseConfigured
+  ? getApps().some((app) => app.name === firebaseAppName)
+    ? getApp(firebaseAppName)
+    : initializeApp(firebaseConfig, firebaseAppName)
+  : null
 export const auth = firebaseApp ? getAuth(firebaseApp) : null
 export const db = firebaseApp ? getFirestore(firebaseApp) : null
+
+if (db && typeof window !== 'undefined') {
+  enableIndexedDbPersistence(db).catch(() => {})
+}
 
 export const firebaseConfigStatus = {
   missingKeys: Object.entries(firebaseConfig)
@@ -15,31 +25,14 @@ export const firebaseConfigStatus = {
     .map(([key]) => key),
 }
 
-let authPromise = null
-
-function getFriendlyAuthError(error) {
-  const code = error?.code || ''
-
-  if (code === 'auth/admin-restricted-operation' || code === 'auth/operation-not-allowed') {
-    return new Error(
-      'Live sync sign-in is not enabled yet. Enable anonymous sign-in for this app, then refresh.',
-    )
-  }
-
-  return error instanceof Error ? error : new Error('Unable to connect to live sync.')
-}
-
 export function ensureFirebaseSession() {
   if (!isFirebaseConfigured || !auth) {
     return Promise.reject(new Error('Live sync is not configured yet.'))
   }
 
-  if (!authPromise) {
-    authPromise = signInAnonymously(auth).catch((error) => {
-      authPromise = null
-      throw getFriendlyAuthError(error)
-    })
+  if (!auth.currentUser) {
+    return Promise.reject(new Error('Please login again to continue.'))
   }
 
-  return authPromise
+  return Promise.resolve(auth.currentUser)
 }

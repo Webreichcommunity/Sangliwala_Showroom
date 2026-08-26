@@ -1,4 +1,4 @@
-import { BarChart3, BadgeInfo, Home, MessageSquareText, Plus, Settings, Table2, UsersRound, X } from 'lucide-react'
+import { BarChart3, BadgeInfo, Home, MessageSquareText, Plus, Settings, ShieldCheck, Table2, UsersRound, X } from 'lucide-react'
 import { cn } from '../../utils/classNames'
 
 const items = [
@@ -10,9 +10,16 @@ const items = [
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'about', label: 'About', icon: BadgeInfo },
+  { id: 'admin-users', label: 'Admin', icon: ShieldCheck, adminOnly: true },
 ]
 
-export function MobileNav({ activePage, onClose, onNavigate, open }) {
+export function MobileNav({ activePage, onClose, onNavigate, open, userProfile }) {
+  const permissions = userProfile?.permissions || []
+  const isSuperAdmin = userProfile?.role === 'superadmin'
+  const visibleItems = items.filter((item) =>
+    isSuperAdmin || item.id === 'about' || (!item.adminOnly && permissions.includes(item.id)),
+  )
+
   function navigate(page) {
     onNavigate(page)
     onClose()
@@ -38,7 +45,7 @@ export function MobileNav({ activePage, onClose, onNavigate, open }) {
         </div>
 
         <nav className="grid gap-2 overflow-y-auto p-4">
-          {items.map((item) => {
+          {visibleItems.map((item) => {
             const Icon = item.icon
             const active = activePage === item.id
             return (

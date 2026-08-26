@@ -3,6 +3,7 @@ import {
   BadgeInfo,
   LayoutDashboard,
   LogOut,
+  ShieldCheck,
   MessageSquareText,
   Plus,
   Settings,
@@ -19,12 +20,18 @@ const navItems = [
   { id: 'templates', label: 'Templates', icon: Table2 },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'about', label: 'About WebReich', icon: BadgeInfo },
+  { id: 'admin-users', label: 'Admin Panel', icon: ShieldCheck, adminOnly: true },
 ]
 
-export function Sidebar({ activePage, onLogout, onNavigate }) {
-  function logout() {
-    localStorage.removeItem('sangliwalaLoggedIn')
-    onLogout()
+export function Sidebar({ activePage, onLogout, onNavigate, userProfile }) {
+  const permissions = userProfile?.permissions || []
+  const isSuperAdmin = userProfile?.role === 'superadmin'
+  const visibleItems = navItems.filter((item) =>
+    isSuperAdmin || item.id === 'about' || (!item.adminOnly && permissions.includes(item.id)),
+  )
+
+  async function logout() {
+    await onLogout()
   }
 
   return (
@@ -38,7 +45,7 @@ export function Sidebar({ activePage, onLogout, onNavigate }) {
       </button>
 
       <nav className="grid gap-1">
-        {navItems.map((item) => {
+        {visibleItems.map((item) => {
           const Icon = item.icon
           const active = activePage === item.id
           return (
@@ -61,19 +68,21 @@ export function Sidebar({ activePage, onLogout, onNavigate }) {
       </nav>
 
       <div className="mt-auto border-t border-[#E4E4E7] pt-4">
-        <button
-          className={cn(
-            'flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition',
-            activePage === 'settings'
-              ? 'bg-[#E11D2E] text-white'
-              : 'text-[#71717A] hover:bg-zinc-100 hover:text-[#18181B]',
-          )}
-          onClick={() => onNavigate('settings')}
-          type="button"
-        >
-          <Settings className="h-4 w-4" />
-          Settings
-        </button>
+        {isSuperAdmin || permissions.includes('settings') ? (
+          <button
+            className={cn(
+              'flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition',
+              activePage === 'settings'
+                ? 'bg-[#E11D2E] text-white'
+                : 'text-[#71717A] hover:bg-zinc-100 hover:text-[#18181B]',
+            )}
+            onClick={() => onNavigate('settings')}
+            type="button"
+          >
+            <Settings className="h-4 w-4" />
+            Settings
+          </button>
+        ) : null}
         <button
           className="mt-1 flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-[#71717A] transition hover:bg-zinc-100 hover:text-[#18181B]"
           onClick={logout}

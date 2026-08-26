@@ -11,7 +11,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore'
-import { db, ensureFirebaseSession, isFirebaseConfigured } from './firebase'
+import { auth, db, ensureFirebaseSession, isFirebaseConfigured } from './firebase'
 import { appSettings } from './firebaseConfig'
 import {
   createLocalCustomer,
@@ -29,6 +29,28 @@ import {
 } from '../utils/localDataStore'
 
 const businessId = appSettings.businessId
+
+function getActorFields() {
+  const user = auth?.currentUser
+  if (!user) return {}
+
+  return {
+    createdBy: user.uid,
+    createdByEmail: user.email || '',
+    createdByName: user.displayName || user.email || 'User',
+  }
+}
+
+async function incrementUserMetric(field) {
+  const uid = auth?.currentUser?.uid
+  if (!isFirebaseConfigured || !db || !uid) return
+
+  await updateDoc(doc(db, 'users', uid), {
+    [field]: increment(1),
+    lastActiveAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  }).catch(() => {})
+}
 
 async function requireFirebase() {
   if (!isFirebaseConfigured || !db) {
@@ -119,6 +141,7 @@ export async function createCustomer(customer) {
   await requireFirebase()
 
   try {
+    const actorFields = getActorFields()
     const docRef = await addDoc(collection(db, 'customers'), {
       businessId,
       name: customer.name,
@@ -131,11 +154,13 @@ export async function createCustomer(customer) {
       purchaseDate: customer.purchaseDate,
       totalMessages: 0,
       lastMessageStatus: 'Not Sent',
+      ...actorFields,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     })
+    await incrementUserMetric('totalCustomers')
 
-    return { id: docRef.id, ...customer, totalMessages: 0, lastMessageStatus: 'Not Sent' }
+    return { id: docRef.id, ...customer, ...actorFields, totalMessages: 0, lastMessageStatus: 'Not Sent' }
   } catch (error) {
     throwFriendlyFirestoreError(error)
   }
@@ -149,6 +174,7 @@ export async function createMessageLog({ customer, message, templateId, status =
   await requireFirebase()
 
   try {
+    const actorFields = getActorFields()
     const messageRef = await addDoc(collection(db, 'messages'), {
       businessId,
       customerId: customer.id,
@@ -157,9 +183,11 @@ export async function createMessageLog({ customer, message, templateId, status =
       templateId: templateId || null,
       message,
       status,
+      ...actorFields,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     })
+    await incrementUserMetric('totalMessages')
 
     await updateDoc(doc(db, 'customers', customer.id), {
       totalMessages: increment(1),
@@ -175,6 +203,7 @@ export async function createMessageLog({ customer, message, templateId, status =
       templateId,
       message,
       status,
+      ...actorFields,
     }
   } catch (error) {
     throwFriendlyFirestoreError(error)
@@ -258,6 +287,8 @@ export async function updateCustomer(customerId, customer) {
     age: customer.age ? Number(customer.age) : null,
     address: customer.address || '',
     purchaseDate: customer.purchaseDate,
+    updatedBy: auth?.currentUser?.uid || '',
+    updatedByEmail: auth?.currentUser?.email || '',
     updatedAt: serverTimestamp(),
   })
 

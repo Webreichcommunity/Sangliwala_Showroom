@@ -1,7 +1,6 @@
 import { ChevronDown, ChevronLeft, ChevronRight, Download, Edit3, Eye, Plus, Search, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { messageStatusOptions } from '../../data/appConfig'
-import { requireAdminPassword } from '../../utils/adminAuth'
 import { cn } from '../../utils/classNames'
 import { downloadCustomersCsv } from '../../utils/exportCsv'
 import { calculateAge, compactPhone, formatDisplayDate, formatPhone, getCustomerAge, getTodayInputValue, toComparableDate, withCountryCode } from '../../utils/format'
@@ -36,7 +35,7 @@ function dateMatches(filter, value) {
   return true
 }
 
-export function CustomerTable({ cityOptions = [], customers, onBulkDelete, onDeleteCustomer, onOpenCustomer, onSaveCity, onUpdateCustomer }) {
+export function CustomerTable({ canManageData = false, cityOptions = [], customers, onBulkDelete, onDeleteCustomer, onOpenCustomer, onSaveCity, onUpdateCustomer }) {
   const [search, setSearch] = useState('')
   const [selectedIds, setSelectedIds] = useState([])
   const [expandedCustomerId, setExpandedCustomerId] = useState('')
@@ -124,7 +123,6 @@ export function CustomerTable({ cityOptions = [], customers, onBulkDelete, onDel
 
   async function deleteSelected() {
     if (!selectedIds.length) return
-    if (!requireAdminPassword('delete selected customers')) return
     if (!window.confirm(`Delete ${selectedIds.length} selected customers?`)) return
     await onBulkDelete(selectedIds)
     setSelectedIds([])
@@ -132,19 +130,16 @@ export function CustomerTable({ cityOptions = [], customers, onBulkDelete, onDel
 
   async function deleteFiltered() {
     if (!filteredCustomers.length) return
-    if (!requireAdminPassword('delete filtered customers')) return
     if (!window.confirm(`Delete ${filteredCustomers.length} filtered customers?`)) return
     await onBulkDelete(filteredCustomers.map((customer) => customer.id))
     setSelectedIds([])
   }
 
   function exportCustomers(items, fileName) {
-    if (!requireAdminPassword('export customer data')) return
     downloadCustomersCsv(items, fileName)
   }
 
   async function deleteOne(customerId) {
-    if (!requireAdminPassword('delete this customer')) return
     await onDeleteCustomer(customerId)
   }
 
@@ -180,14 +175,18 @@ export function CustomerTable({ cityOptions = [], customers, onBulkDelete, onDel
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => exportCustomers(customers, 'all-customers.csv')} variant="secondary">
-            <Download className="h-4 w-4" />
-            Export Excel
-          </Button>
-          <Button onClick={() => exportCustomers(filteredCustomers, 'filtered-customers.csv')} variant="secondary">
-            <Download className="h-4 w-4" />
-            Export Filtered
-          </Button>
+          {canManageData ? (
+            <>
+              <Button onClick={() => exportCustomers(customers, 'all-customers.csv')} variant="secondary">
+                <Download className="h-4 w-4" />
+                Export Excel
+              </Button>
+              <Button onClick={() => exportCustomers(filteredCustomers, 'filtered-customers.csv')} variant="secondary">
+                <Download className="h-4 w-4" />
+                Export Filtered
+              </Button>
+            </>
+          ) : null}
           <Button onClick={resetFilters} variant="ghost">Reset</Button>
         </div>
       </div>
@@ -225,16 +224,18 @@ export function CustomerTable({ cityOptions = [], customers, onBulkDelete, onDel
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-2 border-t border-white/70 pt-3">
-            <Button disabled={!selectedIds.length} onClick={deleteSelected} variant="secondary">
-              <Trash2 className="h-4 w-4" />
-              Delete Selected
-            </Button>
-            <Button disabled={!filteredCustomers.length} onClick={deleteFiltered} variant="secondary">
-              <Trash2 className="h-4 w-4" />
-              Delete Filtered
-            </Button>
-          </div>
+          {canManageData ? (
+            <div className="flex flex-wrap gap-2 border-t border-white/70 pt-3">
+              <Button disabled={!selectedIds.length} onClick={deleteSelected} variant="secondary">
+                <Trash2 className="h-4 w-4" />
+                Delete Selected
+              </Button>
+              <Button disabled={!filteredCustomers.length} onClick={deleteFiltered} variant="secondary">
+                <Trash2 className="h-4 w-4" />
+                Delete Filtered
+              </Button>
+            </div>
+          ) : null}
         </div>
       </Card>
 
@@ -329,7 +330,9 @@ export function CustomerTable({ cityOptions = [], customers, onBulkDelete, onDel
 
       <Card className="overflow-hidden">
         <div className="hidden grid-cols-[.25fr_1.2fr_1fr_.65fr_.75fr_.75fr_.7fr_.75fr] gap-4 border-b border-[#E4E4E7] bg-zinc-50 px-5 py-3 text-xs font-black uppercase tracking-wide text-[#71717A] md:grid">
-          <input checked={allFilteredSelected} className="accent-[#E11D2E]" onChange={toggleFiltered} type="checkbox" />
+          {canManageData ? (
+            <input checked={allFilteredSelected} className="accent-[#E11D2E]" onChange={toggleFiltered} type="checkbox" />
+          ) : <span />}
           <span>Name</span>
           <span>Mobile</span>
           <span>Gender</span>
@@ -352,7 +355,9 @@ export function CustomerTable({ cityOptions = [], customers, onBulkDelete, onDel
                 )}
                 key={customer.id}
               >
-                <input checked={selected} className="hidden h-4 w-4 accent-[#E11D2E] md:block" onChange={() => toggleCustomer(customer.id)} title="Select customer" type="checkbox" />
+                {canManageData ? (
+                  <input checked={selected} className="hidden h-4 w-4 accent-[#E11D2E] md:block" onChange={() => toggleCustomer(customer.id)} title="Select customer" type="checkbox" />
+                ) : <span className="hidden md:block" />}
                 <button className="hidden min-w-0 text-left font-black text-[#18181B] md:block" onClick={() => onOpenCustomer(customer.id)} type="button">
                   {customer.name}
                 </button>
@@ -380,14 +385,18 @@ export function CustomerTable({ cityOptions = [], customers, onBulkDelete, onDel
                   <button className="grid h-9 w-9 place-items-center rounded-lg text-[#71717A] hover:bg-zinc-100 hover:text-[#18181B]" onClick={() => setEditingCustomer(customer)} title="Edit" type="button">
                     <Edit3 className="h-4 w-4" />
                   </button>
-                  <button className="grid h-9 w-9 place-items-center rounded-lg text-[#DC2626] hover:bg-red-50" onClick={() => deleteOne(customer.id)} title="Delete" type="button">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  {canManageData ? (
+                    <button className="grid h-9 w-9 place-items-center rounded-lg text-[#DC2626] hover:bg-red-50" onClick={() => deleteOne(customer.id)} title="Delete" type="button">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  ) : null}
                 </span>
 
                 <div className={cn('md:hidden', selected && 'bg-red-50/40')}>
                   <div className="flex items-center gap-3 px-4 py-3">
-                    <input checked={selected} className="h-4 w-4 accent-[#E11D2E]" onChange={() => toggleCustomer(customer.id)} title="Select customer" type="checkbox" />
+                    {canManageData ? (
+                      <input checked={selected} className="h-4 w-4 accent-[#E11D2E]" onChange={() => toggleCustomer(customer.id)} title="Select customer" type="checkbox" />
+                    ) : null}
                     <button className="min-w-0 flex-1 text-left" onClick={() => setExpandedCustomerId(expanded ? '' : customer.id)} type="button">
                       <p className="truncate font-black text-[#18181B]">{customer.name}</p>
                       <p className="text-sm font-semibold text-[#71717A]">{withCountryCode(customer.phone)}</p>
@@ -422,9 +431,11 @@ export function CustomerTable({ cityOptions = [], customers, onBulkDelete, onDel
                           <button className="grid h-9 w-9 place-items-center rounded-lg bg-white text-[#71717A]" onClick={() => setEditingCustomer(customer)} title="Edit" type="button">
                             <Edit3 className="h-4 w-4" />
                           </button>
-                          <button className="grid h-9 w-9 place-items-center rounded-lg bg-white text-[#DC2626]" onClick={() => deleteOne(customer.id)} title="Delete" type="button">
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          {canManageData ? (
+                            <button className="grid h-9 w-9 place-items-center rounded-lg bg-white text-[#DC2626]" onClick={() => deleteOne(customer.id)} title="Delete" type="button">
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          ) : null}
                         </div>
                       </div>
                     </div>

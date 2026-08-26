@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { MobileNav } from './MobileNav'
 import { Sidebar } from './Sidebar'
 
-export function AppShell({ activePage, children, onLogout, onNavigate }) {
+export function AppShell({ activePage, children, onLogout, onNavigate, userProfile }) {
   const [installPrompt, setInstallPrompt] = useState(null)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
@@ -30,8 +30,8 @@ export function AppShell({ activePage, children, onLogout, onNavigate }) {
 
   return (
     <div className="min-h-screen bg-[#F5F5F7] text-[#18181B]">
-      <Sidebar activePage={activePage} onLogout={onLogout} onNavigate={onNavigate} />
-      <MobileNav activePage={activePage} onClose={() => setMobileMenuOpen(false)} onNavigate={onNavigate} open={mobileMenuOpen} />
+      <Sidebar activePage={activePage} onLogout={onLogout} onNavigate={onNavigate} userProfile={userProfile} />
+      <MobileNav activePage={activePage} onClose={() => setMobileMenuOpen(false)} onNavigate={onNavigate} open={mobileMenuOpen} userProfile={userProfile} />
       <main className="mx-auto min-h-screen max-w-[1520px] px-3 pb-8 pt-3 sm:px-4 lg:pl-72 lg:pr-6">
         <header className="mb-5 flex min-h-20 items-center justify-between gap-3 rounded-[22px] border border-white/70 bg-white/78 px-3 py-3 text-[#18181B] shadow-[0_14px_44px_rgba(24,24,27,.08)] backdrop-blur-2xl lg:px-5">
           <button
@@ -69,8 +69,8 @@ export function AppShell({ activePage, children, onLogout, onNavigate }) {
             <div className="hidden items-center gap-3 rounded-2xl border border-[#E4E4E7] bg-white/80 px-3 py-2 text-[#18181B] sm:flex">
               <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-[#E11D2E] via-[#C026D3] to-[#F97316] text-xs font-semibold text-white">SS</span>
               <span className="grid text-left">
-                <span className="text-sm font-medium">Showroom Staff</span>
-                <span className="text-xs font-medium text-[#71717A]">Akola Branch</span>
+                <span className="text-sm font-medium">{userProfile?.name || 'Showroom User'}</span>
+                <span className="text-xs font-medium capitalize text-[#71717A]">{userProfile?.role || 'staff'}</span>
               </span>
             </div>
           </div>

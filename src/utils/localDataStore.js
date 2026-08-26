@@ -2,6 +2,7 @@ const keys = {
   customers: 'sangliwalaLocalCustomers',
   messages: 'sangliwalaLocalMessages',
   templates: 'sangliwalaLocalTemplates',
+  users: 'sangliwalaLocalUsers',
 }
 
 function read(key) {
@@ -13,7 +14,12 @@ function read(key) {
 }
 
 function write(key, items) {
-  localStorage.setItem(key, JSON.stringify(items))
+  localStorage.setItem(key, JSON.stringify(items, (_field, value) => {
+    if (typeof value?.toDate === 'function') {
+      return value.toDate().toISOString()
+    }
+    return value
+  }))
   window.dispatchEvent(new CustomEvent('sangliwala-local-data'))
   return items
 }
@@ -36,6 +42,10 @@ export function readLocalMessages() {
 
 export function readLocalTemplates() {
   return read(keys.templates).filter((template) => template.active !== false)
+}
+
+export function readLocalUsers() {
+  return read(keys.users).filter((user) => !user.deletedAt)
 }
 
 export function mirrorLocalData(type, items) {
