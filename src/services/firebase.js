@@ -1,6 +1,6 @@
 import { getApp, getApps, initializeApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
-import { enableIndexedDbPersistence, getFirestore } from 'firebase/firestore'
+import { initializeFirestore, persistentLocalCache } from 'firebase/firestore'
 import { firebaseConfig } from './firebaseConfig'
 
 export const isFirebaseConfigured = Object.values(firebaseConfig).every(Boolean)
@@ -13,11 +13,11 @@ export const firebaseApp = isFirebaseConfigured
     : initializeApp(firebaseConfig, firebaseAppName)
   : null
 export const auth = firebaseApp ? getAuth(firebaseApp) : null
-export const db = firebaseApp ? getFirestore(firebaseApp) : null
-
-if (db && typeof window !== 'undefined') {
-  enableIndexedDbPersistence(db).catch(() => {})
-}
+export const db = firebaseApp
+  ? initializeFirestore(firebaseApp, {
+    localCache: persistentLocalCache(),
+  })
+  : null
 
 export const firebaseConfigStatus = {
   missingKeys: Object.entries(firebaseConfig)

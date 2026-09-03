@@ -28,10 +28,14 @@ export const emptyAnalytics = {
 
 export const messageStatusOptions = [
   'All',
+  'Sent',
+  'Failed',
   'Opened WhatsApp',
   'Saved Only',
   'Not Sent',
 ]
+
+export const successfulMessageStatuses = ['Sent', 'Opened WhatsApp']
 
 export const ageFilterOptions = [
   'All Ages',

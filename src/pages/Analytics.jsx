@@ -4,7 +4,7 @@ import { BarList } from '../components/dashboard/BarList'
 import { GrowthChart } from '../components/dashboard/GrowthChart'
 import { KpiCard } from '../components/dashboard/KpiCard'
 import { Card } from '../components/ui/Card'
-import { ageFilterOptions } from '../data/appConfig'
+import { ageFilterOptions, successfulMessageStatuses } from '../data/appConfig'
 import { buildAnalytics } from '../utils/analytics'
 import { formatDisplayDate, getAgeGroup, getCustomerAge, getTodayInputValue, toComparableDate } from '../utils/format'
 
@@ -90,8 +90,8 @@ export function Analytics({ customers, messages = [] }) {
   const birthdayCustomers = customers
     .filter((customer) => toComparableDate(customer.dob).slice(5) === todayMonthDay)
     .map((customer) => ({ ...customer, calculatedAge: getCustomerAge(customer) }))
-  const openRate = filteredMessages.length
-    ? ((filteredMessages.filter((message) => message.status === 'Opened WhatsApp').length / filteredMessages.length) * 100).toFixed(1)
+  const sendRate = filteredMessages.length
+    ? ((filteredMessages.filter((message) => successfulMessageStatuses.includes(message.status)).length / filteredMessages.length) * 100).toFixed(1)
     : '0.0'
 
   return (
@@ -128,7 +128,7 @@ export function Analytics({ customers, messages = [] }) {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard icon={UsersRound} note={dateFilter.toLowerCase()} title="Customers" value={filteredCustomers.length.toLocaleString('en-IN')} />
         <KpiCard accent="amber" icon={MessageCircle} note="WhatsApp actions" title="Messages" value={filteredMessages.length.toLocaleString('en-IN')} />
-        <KpiCard accent="green" icon={TrendingUp} note="opened rate" title="Open Rate" value={`${openRate}%`} />
+        <KpiCard accent="green" icon={TrendingUp} note="send rate" title="Send Rate" value={`${sendRate}%`} />
         <KpiCard accent="zinc" icon={CalendarDays} note="new today in view" title="Today" value={`+${analytics.todayCustomers}`} />
       </div>
 

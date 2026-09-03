@@ -20,15 +20,34 @@ export function MessageHistory({ customers, messages }) {
             <div>
               <p className="font-black text-[#18181B]">{message.customerName || customerName(message.customerId)}</p>
               <p className="line-clamp-1 text-sm font-semibold text-[#71717A]">{message.message || 'WhatsApp message'}</p>
+              {message.whatsappTemplateName ? (
+                <p className="mt-1 text-xs font-semibold text-[#71717A]">
+                  Template: {message.whatsappTemplateName}
+                  {message.whatsappTemplateId ? ` | ID: ${message.whatsappTemplateId}` : ''}
+                </p>
+              ) : null}
+              {message.whatsappTemplateStatus || message.whatsappTemplateCategory ? (
+                <p className="mt-1 text-xs font-semibold text-[#71717A]">
+                  {message.whatsappTemplateStatus || ''}
+                  {message.whatsappTemplateStatus && message.whatsappTemplateCategory ? ' | ' : ''}
+                  {message.whatsappTemplateCategory || ''}
+                </p>
+              ) : null}
+              {message.apiMessageId ? (
+                <p className="mt-1 line-clamp-1 text-xs font-semibold text-[#71717A]">API ID: {message.apiMessageId}</p>
+              ) : null}
+              {message.apiError ? (
+                <p className="mt-1 line-clamp-1 text-xs font-semibold text-[#B91C1C]">API error: {message.apiError}</p>
+              ) : null}
             </div>
-            <p className="text-sm font-semibold text-[#71717A]">{message.phone}</p>
+            <p className="text-sm font-semibold text-[#71717A]">{message.apiRecipient || message.phone}</p>
             <p className="text-sm font-semibold text-[#18181B]">{formatDisplayDate(message.createdAt || message.sentAt)}</p>
             <StatusBadge status={message.status} />
           </div>
         ))}
         {!messages.length ? (
           <p className="px-5 py-6 text-sm font-semibold text-[#71717A]">
-            Message history will appear after WhatsApp is opened for a customer.
+            Message history will appear after a WhatsApp message is sent for a customer.
           </p>
         ) : null}
       </div>

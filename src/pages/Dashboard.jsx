@@ -6,12 +6,12 @@ import { Card } from '../components/ui/Card'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { formatDisplayDate } from '../utils/format'
 import { buildAnalytics } from '../utils/analytics'
-import { emptyAnalytics } from '../data/appConfig'
+import { emptyAnalytics, successfulMessageStatuses } from '../data/appConfig'
 
 export function Dashboard({ customers, messages }) {
   const analytics = buildAnalytics(customers)
-  const openedCount = messages.filter((message) => message.status === 'Opened WhatsApp').length
-  const openRate = messages.length ? ((openedCount / messages.length) * 100).toFixed(1) : '0.0'
+  const sentCount = messages.filter((message) => successfulMessageStatuses.includes(message.status)).length
+  const sendRate = messages.length ? ((sentCount / messages.length) * 100).toFixed(1) : '0.0'
   const cityStats = analytics.cityStats.length ? analytics.cityStats : emptyAnalytics.cityStats
   const hasCustomers = customers.length > 0
 
@@ -32,8 +32,8 @@ export function Dashboard({ customers, messages }) {
           value={customers.length.toLocaleString('en-IN')}
         />
         <KpiCard accent="zinc" icon={UserPlus} note="new customers" title="Today" value={`+${analytics.todayCustomers}`} />
-        <KpiCard accent="amber" icon={MessageCircle} note="WhatsApp opened" title="Messages" value={messages.length.toLocaleString('en-IN')} />
-        <KpiCard accent="green" icon={TrendingUp} note="open rate" title="WhatsApp Rate" value={`${openRate}%`} />
+        <KpiCard accent="amber" icon={MessageCircle} note="WhatsApp attempts" title="Messages" value={messages.length.toLocaleString('en-IN')} />
+        <KpiCard accent="green" icon={TrendingUp} note="send rate" title="WhatsApp Rate" value={`${sendRate}%`} />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1.35fr_.85fr]">

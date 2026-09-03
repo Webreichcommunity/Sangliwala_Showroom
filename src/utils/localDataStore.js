@@ -84,7 +84,20 @@ export function deleteLocalCustomers(customerIds) {
   write(keys.customers, readLocalCustomers().filter((customer) => !ids.has(customer.id)))
 }
 
-export function createLocalMessageLog({ customer, message, templateId, status = 'Opened WhatsApp' }) {
+export function createLocalMessageLog({
+  customer,
+  message,
+  templateId,
+  status = 'Sent',
+  apiResponse = null,
+  apiError = '',
+  apiMessageId = '',
+  apiRecipient = '',
+  whatsappTemplateId = '',
+  whatsappTemplateName = '',
+  whatsappTemplateStatus = '',
+  whatsappTemplateCategory = '',
+}) {
   const nextMessage = {
     id: id('message'),
     customerId: customer.id,
@@ -93,6 +106,14 @@ export function createLocalMessageLog({ customer, message, templateId, status = 
     templateId: templateId || '',
     message,
     status,
+    apiResponse,
+    apiError,
+    apiMessageId,
+    apiRecipient,
+    whatsappTemplateId,
+    whatsappTemplateName,
+    whatsappTemplateStatus,
+    whatsappTemplateCategory,
     createdAt: stamp(),
     updatedAt: stamp(),
   }

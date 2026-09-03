@@ -166,9 +166,35 @@ export async function createCustomer(customer) {
   }
 }
 
-export async function createMessageLog({ customer, message, templateId, status = 'Opened WhatsApp' }) {
+export async function createMessageLog({
+  customer,
+  message,
+  templateId,
+  status = 'Sent',
+  apiResponse = null,
+  apiError = '',
+  apiMessageId = '',
+  apiRecipient = '',
+  whatsappTemplateId = '',
+  whatsappTemplateName = '',
+  whatsappTemplateStatus = '',
+  whatsappTemplateCategory = '',
+}) {
   if (!isFirebaseConfigured || !db) {
-    return createLocalMessageLog({ customer, message, templateId, status })
+    return createLocalMessageLog({
+      customer,
+      message,
+      templateId,
+      status,
+      apiResponse,
+      apiError,
+      apiMessageId,
+      apiRecipient,
+      whatsappTemplateId,
+      whatsappTemplateName,
+      whatsappTemplateStatus,
+      whatsappTemplateCategory,
+    })
   }
 
   await requireFirebase()
@@ -183,6 +209,14 @@ export async function createMessageLog({ customer, message, templateId, status =
       templateId: templateId || null,
       message,
       status,
+      apiResponse,
+      apiError,
+      apiMessageId,
+      apiRecipient,
+      whatsappTemplateId,
+      whatsappTemplateName,
+      whatsappTemplateStatus,
+      whatsappTemplateCategory,
       ...actorFields,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -203,6 +237,14 @@ export async function createMessageLog({ customer, message, templateId, status =
       templateId,
       message,
       status,
+      apiResponse,
+      apiError,
+      apiMessageId,
+      apiRecipient,
+      whatsappTemplateId,
+      whatsappTemplateName,
+      whatsappTemplateStatus,
+      whatsappTemplateCategory,
       ...actorFields,
     }
   } catch (error) {

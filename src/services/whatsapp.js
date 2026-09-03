@@ -1,58 +1,171 @@
 import { compactPhone } from '../utils/format'
 
+const fallbackTemplateName = 'followers_offer'
+const fallbackLanguage = 'en'
+
+export const whatsappApiConfig = {
+  url: import.meta.env.VITE_WHATSAPP_API_URL || '',
+  apiKey: import.meta.env.VITE_WHATSAPP_API_KEY || '',
+  templateName: import.meta.env.VITE_WHATSAPP_TEMPLATE_NAME || fallbackTemplateName,
+  language: import.meta.env.VITE_WHATSAPP_LANGUAGE || fallbackLanguage,
+}
+
+export const isWhatsAppApiConfigured = Boolean(whatsappApiConfig.url && whatsappApiConfig.apiKey)
+
+export const approvedWhatsappTemplates = [
+  {
+    id: '934150796300758',
+    name: 'followers_offer',
+    language: 'en',
+    status: 'APPROVED',
+    category: 'MARKETING',
+    content: 'Follow our new page and get 20% off\nhttps://www.instagram.com/sangliwalashowroom_akola?igsh=MTZ6NXFkdHN4aHVvcg==',
+    parameters: [],
+  },
+  {
+    id: '1369751511699027',
+    name: 'monsoon_sale',
+    language: 'en',
+    status: 'APPROVED',
+    category: 'MARKETING',
+    content: 'Monsoon Sale Coming Soon Follow our new instagram page and get flat 20% off',
+    parameters: [],
+  },
+]
+
+export function getApprovedWhatsappTemplate(templateName = whatsappApiConfig.templateName) {
+  return approvedWhatsappTemplates.find((template) => template.name === templateName)
+    || approvedWhatsappTemplates.find((template) => template.name === fallbackTemplateName)
+    || approvedWhatsappTemplates[0]
+}
+
+export const approvedWhatsappTemplate = getApprovedWhatsappTemplate()
+
+class WhatsAppApiError extends Error {
+  constructor(message, details = {}) {
+    super(message)
+    this.name = 'WhatsAppApiError'
+    this.details = details
+  }
+}
+
+function getRequestUrl() {
+  if (import.meta.env.DEV && whatsappApiConfig.url.startsWith('https://45.114.141.55/api/')) {
+    return whatsappApiConfig.url.replace('https://45.114.141.55/api', '/whatsapp-api')
+  }
+
+  return whatsappApiConfig.url
+}
+
 function getWhatsAppPhone(phone) {
   const cleanPhone = compactPhone(phone)
+  if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+    throw new Error('Enter a valid Indian WhatsApp mobile number before sending.')
+  }
   return `91${cleanPhone}`
 }
 
-function toWellFormedText(value) {
-  const text = String(value || '')
-  if (typeof text.toWellFormed === 'function') return text.toWellFormed()
+function getApiResultMessage(data, fallback) {
+  if (typeof data === 'string' && data.trim()) return data
+  if (!data || typeof data !== 'object') return fallback
+  if (Array.isArray(data.error) && data.error.length) {
+    const firstError = data.error[0]?.error || data.error[0]
+    const message = firstError?.message || JSON.stringify(data.error[0])
+    const trace = firstError?.fbtrace_id ? ` fbtrace_id: ${firstError.fbtrace_id}` : ''
+    const mobile = firstError?.mobileNo ? ` MobileNumber: ${firstError.mobileNo}` : ''
+    return `${message}${mobile}${trace}`
+  }
+  return data.message || data.msg || data.error || data.status || fallback
+}
 
-  let result = ''
-  for (let index = 0; index < text.length; index += 1) {
-    const code = text.charCodeAt(index)
+function isApiFailure(data) {
+  if (typeof data === 'string') return /error|exception|failed|invalid|object reference/i.test(data)
+  if (!data || typeof data !== 'object') return false
+  const status = String(data.status || data.success || data.result || '').toLowerCase()
+  return status.includes('fail') || status === 'false' || status === '0' || Boolean(data.error)
+}
 
-    if (code >= 0xD800 && code <= 0xDBFF) {
-      const nextCode = text.charCodeAt(index + 1)
-      if (nextCode >= 0xDC00 && nextCode <= 0xDFFF) {
-        result += text[index] + text[index + 1]
-        index += 1
-      } else {
-        result += '\uFFFD'
-      }
-      continue
-    }
+function getApiMessage(data) {
+  if (Array.isArray(data?.messages) && data.messages.length) return data.messages[0]
+  if (data?.message && typeof data.message === 'object') return data.message
+  return null
+}
 
-    if (code >= 0xDC00 && code <= 0xDFFF) {
-      result += '\uFFFD'
-      continue
-    }
+async function readApiResponse(response) {
+  const text = await response.text()
+  if (!text) return null
 
-    result += text[index]
+  try {
+    return JSON.parse(text)
+  } catch {
+    return text
+  }
+}
+
+export async function sendWhatsAppTemplate({
+  phone,
+  templateName = whatsappApiConfig.templateName,
+  language = '',
+  signal,
+} = {}) {
+  if (!isWhatsAppApiConfigured) {
+    throw new Error('WhatsApp API is not configured. Add the API URL and key in .env.')
   }
 
-  return result
-}
+  const selectedTemplate = getApprovedWhatsappTemplate(templateName)
+  const selectedLanguage = language || selectedTemplate.language || whatsappApiConfig.language
+  const mobileNumber = getWhatsAppPhone(phone)
+  if (mobileNumber.length !== 12) {
+    throw new Error('Enter a valid 10 digit WhatsApp number before sending.')
+  }
 
-function encodeWhatsAppMessage(message) {
-  return encodeURIComponent(toWellFormedText(message).normalize('NFC'))
-}
+  const payload = new FormData()
+  payload.set('apikey_wp', whatsappApiConfig.apiKey)
+  payload.set('MobileNumber', mobileNumber)
+  payload.set('TemplateName', selectedTemplate.name)
+  payload.set('language', selectedLanguage)
 
-export function buildWhatsAppUrl(phone, message) {
-  const encodedMessage = encodeWhatsAppMessage(message)
-  return `https://wa.me/${getWhatsAppPhone(phone)}?text=${encodedMessage}`
-}
+  const response = await fetch(getRequestUrl(), {
+    method: 'POST',
+    body: payload,
+    signal,
+  })
+  const data = await readApiResponse(response)
 
-export function buildWhatsAppAppUrl(phone, message) {
-  const encodedMessage = encodeWhatsAppMessage(message)
-  return `whatsapp://send?phone=${getWhatsAppPhone(phone)}&text=${encodedMessage}`
-}
+  if (!response.ok || isApiFailure(data)) {
+    throw new WhatsAppApiError(
+      getApiResultMessage(data, `WhatsApp API failed with status ${response.status}.`),
+      {
+        data,
+        mobileNumber,
+        templateName: selectedTemplate.name,
+        language: selectedLanguage,
+        statusCode: response.status,
+      },
+    )
+  }
 
-export function openWhatsAppMessage(phone, message) {
-  const webUrl = buildWhatsAppUrl(phone, message)
+  const apiMessage = getApiMessage(data)
+  if (!apiMessage?.id) {
+    throw new WhatsAppApiError('WhatsApp API did not return a message id. Message send was not confirmed.', {
+      data,
+      mobileNumber,
+      templateName: selectedTemplate.name,
+      language: selectedLanguage,
+      statusCode: response.status,
+    })
+  }
 
-  window.location.assign(webUrl)
-
-  return webUrl
+  return {
+    mobileNumber,
+    templateId: selectedTemplate.id,
+    templateName: selectedTemplate.name,
+    language: selectedLanguage,
+    message: `WhatsApp API template sent: ${selectedTemplate.name} (${selectedLanguage})`,
+    messageId: apiMessage.id,
+    status: 'Sent',
+    templateStatus: selectedTemplate.status,
+    templateCategory: selectedTemplate.category,
+    data,
+  }
 }

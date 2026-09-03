@@ -1,6 +1,6 @@
 import { CustomerEntryForm } from '../components/customers/CustomerEntryForm'
 
-export function NewCustomer({ cityOptions, customers, onSaveCity, onSaveCustomer, recentCity, setRecentCity, templates }) {
+export function NewCustomer({ cityOptions, customers, onSaveCity, onSaveCustomer, recentCity, setRecentCity }) {
   return (
     <CustomerEntryForm
       cityOptions={cityOptions}
@@ -9,7 +9,6 @@ export function NewCustomer({ cityOptions, customers, onSaveCity, onSaveCustomer
       onSaveCustomer={onSaveCustomer}
       recentCity={recentCity}
       setRecentCity={setRecentCity}
-      templates={templates}
     />
   )
 }

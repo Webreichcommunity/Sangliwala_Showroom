@@ -33,7 +33,7 @@ import {
   subscribeTemplates,
   updateCustomer,
 } from './services/firestoreService'
-import { buildWhatsAppUrl } from './services/whatsapp'
+import { sendWhatsAppTemplate } from './services/whatsapp'
 import { readSavedCities, saveCityOption, uniqueCities } from './utils/cityStore'
 import { toComparableDate } from './utils/format'
 import { readLocalCustomers, readLocalMessages, readLocalTemplates, readLocalUsers } from './utils/localDataStore'
@@ -214,37 +214,66 @@ function App() {
     setLoadError('')
 
     try {
-      const existingCustomer = payload.customerId
-        ? customers.find((customer) => customer.id === payload.customerId)
+      const {
+        customerId,
+        sendMessage,
+        whatsappTemplateName,
+        ...customerPayload
+      } = payload
+      const existingCustomer = customerId
+        ? customers.find((customer) => customer.id === customerId)
         : null
-      const customer = payload.customerId
+      const customer = customerId
         ? {
             ...(existingCustomer || {}),
-            ...payload,
-            id: payload.customerId,
+            ...customerPayload,
+            id: customerId,
             totalMessages: existingCustomer?.totalMessages || 0,
             lastMessageStatus: existingCustomer?.lastMessageStatus || 'Not Sent',
           }
-        : await createCustomer(payload)
+        : await createCustomer(customerPayload)
 
-      if (payload.customerId) {
-        await updateCustomer(payload.customerId, payload)
+      if (customerId) {
+        await updateCustomer(customerId, customerPayload)
       }
 
       let message = null
-      let whatsappUrl = ''
 
-      if (payload.sendMessage) {
-        whatsappUrl = buildWhatsAppUrl(customer.phone, payload.message)
-        message = await createMessageLog({
-          customer,
-          message: payload.message,
-          templateId: payload.templateId,
-          status: 'Opened WhatsApp',
-        })
+      if (sendMessage) {
+        try {
+          const delivery = await sendWhatsAppTemplate({
+            phone: customer.phone,
+            templateName: whatsappTemplateName,
+          })
+          message = await createMessageLog({
+            customer,
+            message: delivery.message,
+            templateId: '',
+            status: delivery.status,
+            apiResponse: delivery.data,
+            apiMessageId: delivery.messageId,
+            apiRecipient: delivery.mobileNumber,
+            whatsappTemplateId: delivery.templateId,
+            whatsappTemplateName: delivery.templateName,
+            whatsappTemplateStatus: delivery.templateStatus,
+            whatsappTemplateCategory: delivery.templateCategory,
+          })
+        } catch (error) {
+          message = await createMessageLog({
+            customer,
+            message: 'WhatsApp API template failed.',
+            templateId: '',
+            status: 'Failed',
+            apiError: error instanceof Error ? error.message : 'WhatsApp API send failed.',
+            apiResponse: error?.details?.data || null,
+            apiRecipient: error?.details?.mobileNumber || '',
+            whatsappTemplateName: error?.details?.templateName || '',
+          })
+          throw error
+        }
       }
 
-      return { customer, message, whatsappUrl }
+      return { customer, message }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to save customer.'
       setLoadError(message)
@@ -316,10 +345,9 @@ function App() {
         onSaveCustomer={saveCustomerWorkflow}
         recentCity={recentCity}
         setRecentCity={rememberCity}
-        templates={templates}
       />
     ),
-    messages: <Messages customers={customers} messages={sortedMessages} templates={templates} />,
+    messages: <Messages customers={customers} messages={sortedMessages} />,
     templates: <Templates isSuperAdmin={isSuperAdmin} templates={templates} />,
     analytics: <Analytics customers={customers} messages={sortedMessages} />,
     'admin-users': (

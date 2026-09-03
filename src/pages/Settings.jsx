@@ -3,6 +3,7 @@ import { Card } from '../components/ui/Card'
 import { inputClassName } from '../components/ui/Field'
 import { firebaseConfigStatus, isFirebaseConfigured } from '../services/firebase'
 import { appSettings } from '../services/firebaseConfig'
+import { approvedWhatsappTemplates, isWhatsAppApiConfigured, whatsappApiConfig } from '../services/whatsapp'
 
 const settings = [
   {
@@ -18,7 +19,7 @@ const settings = [
   {
     icon: MessageCircle,
     title: 'WhatsApp Follow-Up',
-    description: 'Staff can open WhatsApp with customer details or saved templates already filled.',
+    description: 'Staff can send the approved WhatsApp template directly from customer entry and message screens.',
   },
   {
     icon: KeyRound,
@@ -57,6 +58,43 @@ export function Settings() {
               value={firebaseConfigStatus.missingKeys.length ? 'Live sync setup is incomplete' : 'Everything is ready'}
             />
           </label>
+          <label className="grid gap-2 text-sm font-bold">
+            WhatsApp API Status
+            <input
+              className={inputClassName}
+              readOnly
+              value={isWhatsAppApiConfigured ? 'Ready' : 'Needs setup'}
+            />
+          </label>
+          <label className="grid gap-2 text-sm font-bold">
+            Default WhatsApp Template
+            <input className={inputClassName} readOnly value={whatsappApiConfig.templateName} />
+          </label>
+          <label className="grid gap-2 text-sm font-bold">
+            WhatsApp API Key
+            <input
+              className={inputClassName}
+              readOnly
+              value={whatsappApiConfig.apiKey ? 'Configured' : 'Missing'}
+            />
+          </label>
+          <div className="grid gap-3 lg:col-span-2">
+            <p className="text-sm font-bold text-[#18181B]">Approved API Templates</p>
+            <div className="grid gap-3 md:grid-cols-2">
+              {approvedWhatsappTemplates.map((template) => (
+                <div className="rounded-lg border border-[#E4E4E7] bg-white/90 p-4" key={template.id}>
+                  <p className="text-base font-black text-[#18181B]">{template.name}</p>
+                  <p className="mt-1 text-xs font-semibold text-[#71717A]">
+                    ID: {template.id} | Language: {template.language}
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-[#71717A]">
+                    Status: {template.status} | Category: {template.category}
+                  </p>
+                  <p className="mt-3 text-sm font-medium leading-6 text-[#18181B]">{template.content}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </Card>
 

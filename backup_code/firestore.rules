@@ -1,0 +1,55 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'sangliwala@gmail.com';
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function hasActiveUserDoc() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && userDoc().data.active == true
+        && !('deletedAt' in userDoc().data);
+    }
+
+    function activeAppUser() {
+      return signedIn() && (isSuperAdmin() || hasActiveUserDoc());
+    }
+
+    match /users/{userId} {
+      allow read: if isSuperAdmin() || (signedIn() && request.auth.uid == userId);
+      allow create, delete: if isSuperAdmin();
+      allow update: if isSuperAdmin()
+        || (
+          signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['isOnline', 'lastActiveAt', 'lastLoginAt', 'totalSeconds', 'totalCustomers', 'totalMessages', 'updatedAt'])
+        );
+    }
+
+    match /customers/{customerId} {
+      allow read, create, update: if activeAppUser();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow read, create, update: if activeAppUser();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /templates/{templateId} {
+      allow read: if activeAppUser();
+      allow create, update, delete: if isSuperAdmin();
+    }
+  }
+}

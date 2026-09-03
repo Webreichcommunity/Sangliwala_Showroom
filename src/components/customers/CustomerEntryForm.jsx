@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, CheckCircle2, CheckCheck, Plus, RotateCcw, Save, Send, UserCheck } from 'lucide-react'
-import { openWhatsAppMessage } from '../../services/whatsapp'
+import { CheckCircle2, CheckCheck, MessageCircle, Plus, RotateCcw, Save, Send, UserCheck } from 'lucide-react'
+import { approvedWhatsappTemplate, approvedWhatsappTemplates } from '../../services/whatsapp'
 import { cn } from '../../utils/classNames'
 import { calculateAge, compactPhone, formatPhone, getTodayInputValue, withCountryCode } from '../../utils/format'
-import { renderMessageTemplate } from '../../utils/templateVariables'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Field, inputClassName } from '../ui/Field'
@@ -19,20 +18,13 @@ const emptyForm = {
   city: '',
   citySearch: '',
   purchaseDate: getTodayInputValue(),
-  templateId: '',
-  message: '',
+  whatsappTemplateName: approvedWhatsappTemplate.name,
 }
 
 const genderOptions = ['Male', 'Female', 'Other']
 
-function buildDefaultMessage(form) {
-  return renderMessageTemplate(
-    'Hello {{firstName}},\n\nThank you for visiting {{businessName}}.\n\nCustomer Details:\nName: {{name}}\nWhatsApp: {{phone}}\nGender: {{gender}}\nCity: {{city}}\nAddress: {{address}}\n\n- {{businessName}}',
-    {
-      ...form,
-      phone: compactPhone(form.phone),
-    },
-  )
+function isValidIndianMobile(phone) {
+  return /^[6-9]\d{9}$/.test(phone)
 }
 
 export function CustomerEntryForm({
@@ -42,7 +34,6 @@ export function CustomerEntryForm({
   onSaveCustomer,
   recentCity,
   setRecentCity,
-  templates = [],
 }) {
   const [form, setForm] = useState({ ...emptyForm, city: recentCity || emptyForm.city })
   const [newCity, setNewCity] = useState('')
@@ -55,14 +46,13 @@ export function CustomerEntryForm({
   const matchingCustomer = useMemo(() => {
     const phone = compactPhone(form.phone)
     if (phone.length !== 10) return null
-    return customers.find((customer) => customer.phone === phone) || null
+    return customers.find((customer) => compactPhone(customer.phone) === phone) || null
   }, [customers, form.phone])
 
-  const selectedTemplate = templates.find((template) => template.id === form.templateId)
-  const messageText = renderMessageTemplate(selectedTemplate?.content || form.message, {
-    ...form,
-    phone: compactPhone(form.phone),
-  }).trim() || buildDefaultMessage(form)
+  const selectedWhatsappTemplate = useMemo(
+    () => approvedWhatsappTemplates.find((template) => template.name === form.whatsappTemplateName) || approvedWhatsappTemplate,
+    [form.whatsappTemplateName],
+  )
 
   const filteredCities = cityOptions.filter((city) =>
     city.toLowerCase().includes(form.citySearch.trim().toLowerCase()),
@@ -76,7 +66,7 @@ export function CustomerEntryForm({
     if (field === 'phone') {
       const phone = compactPhone(value)
       const existingCustomer = phone.length === 10
-        ? customers.find((customer) => customer.phone === phone)
+        ? customers.find((customer) => compactPhone(customer.phone) === phone)
         : null
 
       setForm((current) => {
@@ -113,7 +103,7 @@ export function CustomerEntryForm({
     const nextErrors = {}
     const phone = compactPhone(form.phone)
 
-    if (phone.length !== 10) nextErrors.phone = 'Enter a valid 10 digit WhatsApp number.'
+    if (!isValidIndianMobile(phone)) nextErrors.phone = 'Enter a valid Indian WhatsApp mobile number.'
     if (!form.name.trim()) nextErrors.name = 'Customer name is required.'
 
     setErrors(nextErrors)
@@ -128,13 +118,8 @@ export function CustomerEntryForm({
       customerId: matchingCustomer?.id || form.customerId,
       phone: compactPhone(form.phone),
       age: calculateAge(form.dob),
-      templateId: selectedTemplate?.id || '',
-      message: messageText,
+      whatsappTemplateName: selectedWhatsappTemplate.name,
       sendMessage,
-    }
-
-    if (sendMessage) {
-      openWhatsAppMessage(payload.phone, payload.message)
     }
 
     setIsSubmitting(true)
@@ -146,6 +131,11 @@ export function CustomerEntryForm({
         sent: sendMessage,
         repeated: Boolean(payload.customerId),
       })
+    } catch (error) {
+      setErrors((current) => ({
+        ...current,
+        form: error instanceof Error ? error.message : 'Unable to save customer or send WhatsApp template.',
+      }))
     } finally {
       setIsSubmitting(false)
     }
@@ -206,7 +196,7 @@ export function CustomerEntryForm({
           <div>
             <h2 className="text-2xl font-black text-[#18181B]">Customer Saved</h2>
             <p className="mt-2 text-sm font-semibold text-[#71717A]">
-              {success.sent ? 'WhatsApp app opened with customer details.' : 'Customer details were saved successfully.'}
+              {success.sent ? 'WhatsApp message was sent through the API.' : 'Customer details were saved successfully.'}
             </p>
           </div>
 
@@ -215,6 +205,11 @@ export function CustomerEntryForm({
               <div>
                 <p className="text-lg font-black">{success.customer.name}</p>
                 <p className="mt-1 text-sm font-semibold text-[#71717A]">{withCountryCode(success.customer.phone)}</p>
+                {success.sent && success.message?.whatsappTemplateName ? (
+                  <p className="mt-1 text-sm font-semibold text-[#71717A]">
+                    Template: {success.message.whatsappTemplateName}
+                  </p>
+                ) : null}
                 {success.repeated ? (
                   <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-[#B91C1C]">
                     <UserCheck className="h-3.5 w-3.5" />
@@ -222,7 +217,7 @@ export function CustomerEntryForm({
                   </p>
                 ) : null}
               </div>
-              {success.sent ? <StatusBadge status={success.message?.status || 'Opened WhatsApp'} /> : null}
+              {success.sent ? <StatusBadge status={success.message?.status || 'Sent'} /> : null}
             </div>
           </div>
 
@@ -271,11 +266,10 @@ export function CustomerEntryForm({
             </Field>
 
             {matchingCustomer ? (
-              <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm font-medium text-[#B91C1C] md:col-span-2">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="flex items-start gap-2 rounded-xl border border-green-100 bg-green-50 p-3 text-sm font-medium text-green-800 md:col-span-2">
+                <UserCheck className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
-                  This customer is already saved with us. Details are filled automatically
-                  {matchingCustomer.createdByName ? ` by ${matchingCustomer.createdByName}` : ''}.
+                  Existing customer found. Details are filled automatically and Save & Send will send the selected approved template to this customer.
                 </span>
               </div>
             ) : null}
@@ -379,40 +373,56 @@ export function CustomerEntryForm({
         </Card>
 
         <Card className="p-4 sm:p-5" glass>
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[#71717A]">WhatsApp Message</h2>
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[#71717A]">Approved WhatsApp Template</h2>
           <div className="grid gap-4">
-            <Field label="Saved Template">
+            <Field label="Select Approved Template">
               <select
                 className={inputClassName}
-                onChange={(event) => updateField('templateId', event.target.value)}
-                value={form.templateId}
+                onChange={(event) => updateField('whatsappTemplateName', event.target.value)}
+                value={selectedWhatsappTemplate.name}
               >
-                <option value="">Default customer details message</option>
-                {templates.map((template) => (
-                  <option key={template.id} value={template.id}>
+                {approvedWhatsappTemplates.map((template) => (
+                  <option key={template.id} value={template.name}>
                     {template.name}
                   </option>
                 ))}
               </select>
             </Field>
 
-            {!selectedTemplate ? (
-              <Field label="Custom Message">
-                <textarea
-                  className={cn(inputClassName, 'min-h-32 resize-none py-3 leading-6')}
-                  onChange={(event) => updateField('message', event.target.value)}
-                  placeholder="Leave blank to send customer details automatically."
-                  value={form.message}
-                />
-              </Field>
-            ) : null}
+            <div className="rounded-xl border border-[#E4E4E7] bg-white/90 p-4">
+              <div className="flex items-start gap-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-red-50 text-[#E11D2E]">
+                  <MessageCircle className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[#71717A]">API Template</p>
+                  <p className="mt-1 break-words text-lg font-semibold text-[#18181B]">{selectedWhatsappTemplate.name}</p>
+                  <p className="mt-1 text-sm font-medium text-[#71717A]">
+                    ID: {selectedWhatsappTemplate.id} | Language: {selectedWhatsappTemplate.language}
+                  </p>
+                  <p className="mt-1 text-sm font-medium text-[#71717A]">
+                    Status: {selectedWhatsappTemplate.status} | Category: {selectedWhatsappTemplate.category}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <pre className="whitespace-pre-wrap rounded-xl border border-[#E4E4E7] bg-white/90 p-4 font-sans text-sm font-medium leading-6 text-[#18181B]">
+              {selectedWhatsappTemplate.content}
+            </pre>
 
             <div className="rounded-xl border border-red-100 bg-red-50/70 p-4 text-sm font-medium leading-6 text-[#B91C1C]">
-              The WhatsApp button opens the installed WhatsApp app with customer details filled.
+              Save & Send uses only the selected approved API template. No admin templates, custom messages, or parameters are sent.
             </div>
           </div>
         </Card>
       </div>
+
+      {errors.form ? (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">
+          {errors.form}
+        </div>
+      ) : null}
 
       <div className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-2 gap-2 rounded-[22px] border border-white/70 bg-white/90 p-2 shadow-[0_18px_50px_rgba(24,24,27,.18)] backdrop-blur-2xl sm:static sm:flex sm:flex-row sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-0">
         <Button className="min-h-12 px-3" data-submit-action onClick={() => submit(false)} variant="secondary" disabled={isSubmitting}>
@@ -421,7 +431,7 @@ export function CustomerEntryForm({
         </Button>
         <Button className="min-h-12 px-3" data-submit-action onClick={() => submit(true)} disabled={isSubmitting}>
           <Send className="h-4 w-4" />
-          <span className="truncate">{isSubmitting ? 'Saving...' : 'Save & WhatsApp'}</span>
+          <span className="truncate">{isSubmitting ? 'Sending...' : 'Save & Send'}</span>
         </Button>
       </div>
 

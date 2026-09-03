@@ -44,4 +44,14 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 1000,
   },
+  server: {
+    proxy: {
+      '/whatsapp-api': {
+        target: 'https://45.114.141.55',
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/whatsapp-api/, '/api'),
+      },
+    },
+  },
 })
