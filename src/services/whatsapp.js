@@ -4,13 +4,15 @@ const fallbackTemplateName = 'followers_offer'
 const fallbackLanguage = 'en'
 
 export const whatsappApiConfig = {
-  url: import.meta.env.VITE_WHATSAPP_API_URL || '',
-  apiKey: import.meta.env.VITE_WHATSAPP_API_KEY || '',
+  url: import.meta.env.VITE_WHATSAPP_API_URL || '/api/send-whatsapp',
+  apiKey: import.meta.env.DEV ? import.meta.env.VITE_WHATSAPP_API_KEY || '' : '',
   templateName: import.meta.env.VITE_WHATSAPP_TEMPLATE_NAME || fallbackTemplateName,
   language: import.meta.env.VITE_WHATSAPP_LANGUAGE || fallbackLanguage,
 }
 
-export const isWhatsAppApiConfigured = Boolean(whatsappApiConfig.url && whatsappApiConfig.apiKey)
+export const usesWhatsAppServerProxy = !import.meta.env.DEV
+export const isWhatsAppApiConfigured = usesWhatsAppServerProxy
+  || Boolean(whatsappApiConfig.url && whatsappApiConfig.apiKey)
 
 export const approvedWhatsappTemplates = [
   {
@@ -50,11 +52,19 @@ class WhatsAppApiError extends Error {
 }
 
 function getRequestUrl() {
+  if (usesWhatsAppServerProxy) {
+    return '/api/send-whatsapp'
+  }
+
   if (import.meta.env.DEV && whatsappApiConfig.url.startsWith('https://45.114.141.55/api/')) {
     return whatsappApiConfig.url.replace('https://45.114.141.55/api', '/whatsapp-api')
   }
 
   return whatsappApiConfig.url
+}
+
+function shouldUseServerProxy() {
+  return getRequestUrl() === '/api/send-whatsapp'
 }
 
 function getWhatsAppPhone(phone) {
@@ -125,11 +135,24 @@ export async function sendWhatsAppTemplate({
   payload.set('TemplateName', selectedTemplate.name)
   payload.set('language', selectedLanguage)
 
-  const response = await fetch(getRequestUrl(), {
-    method: 'POST',
-    body: payload,
-    signal,
-  })
+  const response = shouldUseServerProxy()
+    ? await fetch(getRequestUrl(), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          mobileNumber,
+          templateName: selectedTemplate.name,
+          language: selectedLanguage,
+        }),
+        signal,
+      })
+    : await fetch(getRequestUrl(), {
+        method: 'POST',
+        body: payload,
+        signal,
+      })
   const data = await readApiResponse(response)
 
   if (!response.ok || isApiFailure(data)) {

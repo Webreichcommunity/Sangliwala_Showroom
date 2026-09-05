@@ -3,7 +3,12 @@ import { Card } from '../components/ui/Card'
 import { inputClassName } from '../components/ui/Field'
 import { firebaseConfigStatus, isFirebaseConfigured } from '../services/firebase'
 import { appSettings } from '../services/firebaseConfig'
-import { approvedWhatsappTemplates, isWhatsAppApiConfigured, whatsappApiConfig } from '../services/whatsapp'
+import {
+  approvedWhatsappTemplates,
+  isWhatsAppApiConfigured,
+  usesWhatsAppServerProxy,
+  whatsappApiConfig,
+} from '../services/whatsapp'
 
 const settings = [
   {
@@ -75,7 +80,7 @@ export function Settings() {
             <input
               className={inputClassName}
               readOnly
-              value={whatsappApiConfig.apiKey ? 'Configured' : 'Missing'}
+              value={usesWhatsAppServerProxy ? 'Server-side' : whatsappApiConfig.apiKey ? 'Configured' : 'Missing'}
             />
           </label>
           <div className="grid gap-3 lg:col-span-2">
