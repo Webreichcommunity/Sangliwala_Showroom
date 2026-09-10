@@ -1,11 +1,11 @@
 import { compactPhone } from '../utils/format'
 
-const fallbackTemplateName = 'followers_offer'
+const fallbackTemplateName = 'whatsaap_daily_msg'
 const fallbackLanguage = 'en'
 
 export const whatsappApiConfig = {
-  url: import.meta.env.VITE_WHATSAPP_API_URL || '/api/send-whatsapp',
-  apiKey: import.meta.env.DEV ? import.meta.env.VITE_WHATSAPP_API_KEY || '' : '',
+  url: import.meta.env.VITE_WHATSAPP_API_URL || import.meta.env.WHATSAPP_API_URL || '/api/send-whatsapp',
+  apiKey: import.meta.env.DEV ? import.meta.env.VITE_WHATSAPP_API_KEY || import.meta.env.WHATSAPP_API_KEY || '' : '',
   templateName: import.meta.env.VITE_WHATSAPP_TEMPLATE_NAME || fallbackTemplateName,
   language: import.meta.env.VITE_WHATSAPP_LANGUAGE || fallbackLanguage,
 }
@@ -15,6 +15,28 @@ export const isWhatsAppApiConfigured = usesWhatsAppServerProxy
   || Boolean(whatsappApiConfig.url && whatsappApiConfig.apiKey)
 
 export const approvedWhatsappTemplates = [
+  {
+    id: '1009928718278789',
+    name: 'whatsaap_daily_msg',
+    language: 'en',
+    status: 'APPROVED',
+    category: 'MARKETING',
+    content: [
+      'Sangliwala Showroom के साथ जुड़ने के लिए आपका दिल से धन्यवाद! ❤️',
+      '',
+      'अब हमारे WhatsApp Group से जुड़िए और पाएं:',
+      '✨ Latest Stock Updates',
+      '🔥 Exclusive Offers',
+      '👗 New Collection की जानकारी',
+      '📢 सभी Special Updates सबसे पहले',
+      '',
+      '👇 अभी हमारे WhatsApp Group से जुड़ें:',
+      'https://chat.whatsapp.com/KchNwHxzHCO23XdR0ReNBL?s=cl&p=a&mlu=4',
+      '',
+      'Sangliwala Showroom – लग्नाच्या बस्त्याचे माहेरघर ❤️',
+    ].join('\n'),
+    parameters: [],
+  },
   {
     id: '934150796300758',
     name: 'followers_offer',
