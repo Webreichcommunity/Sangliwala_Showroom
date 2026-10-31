@@ -105,7 +105,10 @@ export function Analytics({ customers, messages = [] }) {
           <div className="flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-3 py-2">
             <CalendarDays className="h-4 w-4 text-[#E11D2E]" />
             <select
+              autoComplete="off"
               className="bg-transparent text-sm font-medium text-[#18181B] outline-none"
+              id="analytics-date-filter"
+              name="analyticsDateFilter"
               onChange={(event) => setDateFilter(event.target.value)}
               value={dateFilter}
             >
@@ -115,7 +118,10 @@ export function Analytics({ customers, messages = [] }) {
           <div className="flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-white px-3 py-2">
             <UsersRound className="h-4 w-4 text-[#E11D2E]" />
             <select
+              autoComplete="off"
               className="bg-transparent text-sm font-medium text-[#18181B] outline-none"
+              id="analytics-age-filter"
+              name="analyticsAgeFilter"
               onChange={(event) => setAgeFilter(event.target.value)}
               value={ageFilter}
             >

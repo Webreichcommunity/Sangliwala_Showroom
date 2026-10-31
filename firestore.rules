@@ -46,10 +46,5 @@ service cloud.firestore {
       allow read, create, update: if activeAppUser();
       allow delete: if isSuperAdmin();
     }
-
-    match /templates/{templateId} {
-      allow read: if activeAppUser();
-      allow create, update, delete: if isSuperAdmin();
-    }
   }
 }

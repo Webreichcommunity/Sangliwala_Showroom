@@ -10,7 +10,6 @@ import { Dashboard } from './pages/Dashboard'
 import { Messages } from './pages/Messages'
 import { NewCustomer } from './pages/NewCustomer'
 import { Settings } from './pages/Settings'
-import { Templates } from './pages/Templates'
 import { ensureFirebaseSession, firebaseConfigStatus, isFirebaseConfigured } from './services/firebase'
 import {
   addActiveSeconds,
@@ -30,13 +29,12 @@ import {
   deleteCustomers,
   subscribeCustomers,
   subscribeMessages,
-  subscribeTemplates,
   updateCustomer,
 } from './services/firestoreService'
-import { sendWhatsAppTemplate } from './services/whatsapp'
+import { sendWhatsAppMessage } from './services/whatsapp'
 import { readSavedCities, saveCityOption, uniqueCities } from './utils/cityStore'
 import { toComparableDate } from './utils/format'
-import { readLocalCustomers, readLocalMessages, readLocalTemplates, readLocalUsers } from './utils/localDataStore'
+import { readLocalCustomers, readLocalMessages, readLocalUsers } from './utils/localDataStore'
 
 function App() {
   const [authLoading, setAuthLoading] = useState(isFirebaseConfigured)
@@ -45,7 +43,6 @@ function App() {
   const [activePage, setActivePage] = useState('dashboard')
   const [customers, setCustomers] = useState(readLocalCustomers)
   const [messages, setMessages] = useState(readLocalMessages)
-  const [templates, setTemplates] = useState(readLocalTemplates)
   const [users, setUsers] = useState(readLocalUsers)
   const [selectedCustomerId, setSelectedCustomerId] = useState(null)
   const [recentCity, setRecentCity] = useState(() => localStorage.getItem('recentCity') || '')
@@ -138,7 +135,6 @@ function App() {
 
     let unsubscribeCustomers = () => {}
     let unsubscribeMessages = () => {}
-    let unsubscribeTemplates = () => {}
     let unsubscribeUsers = () => {}
     let cancelled = false
 
@@ -147,7 +143,6 @@ function App() {
         if (cancelled) return
         unsubscribeCustomers = subscribeCustomers(setCustomers, setLoadError)
         unsubscribeMessages = subscribeMessages(setMessages, setLoadError)
-        unsubscribeTemplates = subscribeTemplates(setTemplates, setLoadError)
         if (isSuperAdmin) {
           unsubscribeUsers = subscribeUsers(setUsers, setLoadError)
         }
@@ -160,7 +155,6 @@ function App() {
       cancelled = true
       unsubscribeCustomers()
       unsubscribeMessages()
-      unsubscribeTemplates()
       unsubscribeUsers()
     }
   }, [isSuperAdmin, userProfile])
@@ -170,7 +164,6 @@ function App() {
       if (isFirebaseConfigured) return
       setCustomers(readLocalCustomers())
       setMessages(readLocalMessages())
-      setTemplates(readLocalTemplates())
     }
 
     window.addEventListener('sangliwala-local-data', refreshLocalData)
@@ -241,7 +234,7 @@ function App() {
 
       if (sendMessage) {
         try {
-          const delivery = await sendWhatsAppTemplate({
+          const delivery = await sendWhatsAppMessage({
             phone: customer.phone,
             templateName: whatsappTemplateName,
           })
@@ -261,7 +254,7 @@ function App() {
         } catch (error) {
           message = await createMessageLog({
             customer,
-            message: 'WhatsApp API template failed.',
+            message: 'WhatsApp API message failed.',
             templateId: '',
             status: 'Failed',
             apiError: error instanceof Error ? error.message : 'WhatsApp API send failed.',
@@ -348,7 +341,6 @@ function App() {
       />
     ),
     messages: <Messages customers={customers} messages={sortedMessages} />,
-    templates: <Templates isSuperAdmin={isSuperAdmin} templates={templates} />,
     analytics: <Analytics customers={customers} messages={sortedMessages} />,
     'admin-users': (
       <AdminUsers

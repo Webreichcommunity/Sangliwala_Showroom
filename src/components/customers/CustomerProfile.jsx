@@ -63,7 +63,7 @@ export function CustomerProfile({ customer, messages, onBack, onSendMessage }) {
               <div className="grid gap-2 py-4 first:pt-0 last:pb-0" key={message.id}>
                 <p className="text-sm font-bold text-[#71717A]">{formatDisplayDate(message.createdAt || message.sentAt)}</p>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-base font-black text-[#18181B]">{message.templateName || 'WhatsApp Message'}</p>
+                  <p className="text-base font-black text-[#18181B]">WhatsApp Message</p>
                   <StatusBadge status={message.status} />
                 </div>
                 <p className="line-clamp-2 text-xs font-semibold text-[#71717A]">{message.message}</p>

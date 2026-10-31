@@ -3,9 +3,14 @@ import { ChevronDown, ChevronLeft, ChevronRight, Search, Send } from 'lucide-rea
 import { MessageHistory } from '../components/messages/MessageHistory'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
-import { Field, inputClassName } from '../components/ui/Field'
+import { inputClassName } from '../components/ui/Field'
 import { createMessageLog } from '../services/firestoreService'
-import { approvedWhatsappTemplate, approvedWhatsappTemplates, sendWhatsAppTemplate } from '../services/whatsapp'
+import {
+  approvedWhatsappTemplates,
+  getApprovedWhatsappTemplate,
+  sendWhatsAppMessage,
+  whatsappApiConfig,
+} from '../services/whatsapp'
 import { cn } from '../utils/classNames'
 import { compactPhone, formatDisplayDate, getCustomerAge, withCountryCode } from '../utils/format'
 
@@ -15,10 +20,10 @@ export function Messages({ customers, messages }) {
   const [customerId, setCustomerId] = useState(customers[0]?.id || '')
   const [expandedId, setExpandedId] = useState('')
   const [search, setSearch] = useState('')
-  const [whatsappTemplateName, setWhatsappTemplateName] = useState(approvedWhatsappTemplate.name)
   const [page, setPage] = useState(1)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const [templateName, setTemplateName] = useState(whatsappApiConfig.templateName)
 
   const filteredCustomers = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -35,7 +40,7 @@ export function Messages({ customers, messages }) {
   const safePage = Math.min(page, pageCount)
   const pageCustomers = filteredCustomers.slice((safePage - 1) * pageSize, safePage * pageSize)
   const selectedCustomer = customers.find((customer) => customer.id === customerId) || customers[0] || null
-  const selectedWhatsappTemplate = approvedWhatsappTemplates.find((template) => template.name === whatsappTemplateName) || approvedWhatsappTemplate
+  const selectedTemplate = getApprovedWhatsappTemplate(templateName)
 
   async function sendMessage(event) {
     event.preventDefault()
@@ -48,9 +53,9 @@ export function Messages({ customers, messages }) {
 
     setSending(true)
     try {
-      const delivery = await sendWhatsAppTemplate({
+      const delivery = await sendWhatsAppMessage({
         phone: selectedCustomer.phone,
-        templateName: selectedWhatsappTemplate.name,
+        templateName: selectedTemplate.name,
       })
       await createMessageLog({
         customer: selectedCustomer,
@@ -68,7 +73,7 @@ export function Messages({ customers, messages }) {
     } catch (err) {
       await createMessageLog({
         customer: selectedCustomer,
-        message: 'WhatsApp API template failed.',
+        message: 'WhatsApp API message failed.',
         templateId: '',
         status: 'Failed',
         apiError: err instanceof Error ? err.message : 'WhatsApp API send failed.',
@@ -91,7 +96,7 @@ export function Messages({ customers, messages }) {
     <div className="grid gap-5">
       <div>
         <h1 className="text-2xl font-semibold tracking-normal text-[#18181B]">Messages</h1>
-        <p className="mt-1 text-sm font-medium text-[#71717A]">Select a customer row, review details, then send the approved WhatsApp template.</p>
+        <p className="mt-1 text-sm font-medium text-[#71717A]">Select a customer and an approved template, then send the WhatsApp message.</p>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,.95fr)_minmax(360px,.8fr)]">
@@ -101,6 +106,9 @@ export function Messages({ customers, messages }) {
               <Search className="h-4 w-4 text-[#71717A]" />
               <input
                 className="h-10 w-full bg-transparent text-base font-medium outline-none placeholder:text-[#71717A] sm:text-sm"
+                autoComplete="off"
+                id="message-customer-search"
+                name="customerSearch"
                 onChange={(event) => {
                   setSearch(event.target.value)
                   setPage(1)
@@ -180,34 +188,43 @@ export function Messages({ customers, messages }) {
               <p className="text-sm text-[#71717A]">{selectedCustomer ? withCountryCode(selectedCustomer.phone) : 'Choose a customer from the list'}</p>
             </div>
 
-            <Field label="Select Approved Template">
+            <label className="grid gap-2 text-sm font-medium text-[#18181B]" htmlFor="message-template">
+              Approved WhatsApp Template
               <select
                 className={inputClassName}
-                onChange={(event) => setWhatsappTemplateName(event.target.value)}
-                value={selectedWhatsappTemplate.name}
+                id="message-template"
+                onChange={(event) => setTemplateName(event.target.value)}
+                value={selectedTemplate.name}
               >
                 {approvedWhatsappTemplates.map((template) => (
-                  <option key={template.id} value={template.name}>
-                    {template.name}
-                  </option>
+                  <option key={template.id} value={template.name}>{template.name}</option>
                 ))}
               </select>
-            </Field>
+            </label>
 
             <div className="rounded-xl border border-[#E4E4E7] bg-white/90 p-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-[#71717A]">Approved Template</p>
-              <p className="mt-2 break-words text-lg font-semibold text-[#18181B]">{selectedWhatsappTemplate.name}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-[#71717A]">Selected Template</p>
+              <p className="mt-2 break-words text-lg font-semibold text-[#18181B]">{selectedTemplate.name}</p>
               <p className="text-sm text-[#71717A]">
-                ID: {selectedWhatsappTemplate.id} | Language: {selectedWhatsappTemplate.language}
+                ID: {selectedTemplate.id} | Language: {selectedTemplate.language}
               </p>
               <p className="text-sm text-[#71717A]">
-                Status: {selectedWhatsappTemplate.status} | Category: {selectedWhatsappTemplate.category}
+                Status: {selectedTemplate.status} | Category: {selectedTemplate.category}
+              </p>
+              <p className="mt-2 break-all text-xs font-medium text-[#71717A]">
+                Sender: {whatsappApiConfig.registeredNumber} | Parameters: {selectedTemplate.parameters.length}
               </p>
             </div>
 
-            <pre className="whitespace-pre-wrap rounded-xl border border-[#E4E4E7] bg-white/90 p-3 font-sans text-sm font-medium leading-6 text-[#18181B]">
-              {selectedWhatsappTemplate.content}
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl border border-[#E4E4E7] bg-white/90 p-3 font-sans text-sm font-medium leading-6 text-[#18181B]">
+              {selectedTemplate.content}
             </pre>
+
+            {selectedTemplate.parameters.length ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-sm font-medium leading-6 text-amber-900">
+                <span className="font-semibold">{'{{1}}'}:</span> {selectedTemplate.parameters[0]}
+              </div>
+            ) : null}
 
             {error ? <p className="text-sm font-medium text-[#DC2626]">{error}</p> : null}
             <Button className="w-full" disabled={sending} type="submit">

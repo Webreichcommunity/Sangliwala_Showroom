@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, CheckCheck, MessageCircle, Plus, RotateCcw, Save, Send, UserCheck } from 'lucide-react'
-import { approvedWhatsappTemplate, approvedWhatsappTemplates } from '../../services/whatsapp'
+import { approvedWhatsappTemplates, getApprovedWhatsappTemplate, whatsappApiConfig } from '../../services/whatsapp'
 import { cn } from '../../utils/classNames'
 import { calculateAge, compactPhone, formatPhone, getTodayInputValue, withCountryCode } from '../../utils/format'
 import { Button } from '../ui/Button'
@@ -18,7 +18,7 @@ const emptyForm = {
   city: '',
   citySearch: '',
   purchaseDate: getTodayInputValue(),
-  whatsappTemplateName: approvedWhatsappTemplate.name,
+  whatsappTemplateName: whatsappApiConfig.templateName,
 }
 
 const genderOptions = ['Male', 'Female', 'Other']
@@ -50,7 +50,7 @@ export function CustomerEntryForm({
   }, [customers, form.phone])
 
   const selectedWhatsappTemplate = useMemo(
-    () => approvedWhatsappTemplates.find((template) => template.name === form.whatsappTemplateName) || approvedWhatsappTemplate,
+    () => getApprovedWhatsappTemplate(form.whatsappTemplateName),
     [form.whatsappTemplateName],
   )
 
@@ -134,7 +134,7 @@ export function CustomerEntryForm({
     } catch (error) {
       setErrors((current) => ({
         ...current,
-        form: error instanceof Error ? error.message : 'Unable to save customer or send WhatsApp template.',
+        form: error instanceof Error ? error.message : 'Unable to save customer or send WhatsApp message.',
       }))
     } finally {
       setIsSubmitting(false)
@@ -252,10 +252,21 @@ export function CustomerEntryForm({
           <div className="grid gap-3 md:grid-cols-2">
             <Field error={errors.phone} label="WhatsApp Number">
               <div className="grid grid-cols-[72px_1fr] gap-2">
-                <input className={cn(inputClassName, 'text-center font-medium')} disabled readOnly value="+91" />
+                <input
+                  className={cn(inputClassName, 'text-center font-medium')}
+                  autoComplete="tel-country-code"
+                  disabled
+                  id="customer-country-code"
+                  name="countryCode"
+                  readOnly
+                  value="+91"
+                />
                 <input
                   className={inputClassName}
+                  autoComplete="tel-national"
+                  id="customer-phone"
                   inputMode="numeric"
+                  name="phone"
                   onChange={(event) => updateField('phone', formatPhone(event.target.value))}
                   placeholder="98765 43210"
                   ref={phoneRef}
@@ -269,7 +280,7 @@ export function CustomerEntryForm({
               <div className="flex items-start gap-2 rounded-xl border border-green-100 bg-green-50 p-3 text-sm font-medium text-green-800 md:col-span-2">
                 <UserCheck className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
-                  Existing customer found. Details are filled automatically and Save & Send will send the selected approved template to this customer.
+                  Existing customer found. Details are filled automatically and Save & Send will send the selected template to this customer.
                 </span>
               </div>
             ) : null}
@@ -277,6 +288,9 @@ export function CustomerEntryForm({
             <Field error={errors.name} label="Name">
               <input
                 className={inputClassName}
+                autoComplete="name"
+                id="customer-name"
+                name="name"
                 onChange={(event) => updateField('name', event.target.value)}
                 placeholder="Enter customer name"
                 type="text"
@@ -288,6 +302,9 @@ export function CustomerEntryForm({
               <div className="grid gap-1">
                 <input
                   className={inputClassName}
+                  autoComplete="bday"
+                  id="customer-dob"
+                  name="dob"
                   onChange={(event) => updateField('dob', event.target.value)}
                   type="date"
                   value={form.dob}
@@ -321,6 +338,9 @@ export function CustomerEntryForm({
             <Field className="md:col-span-2" label="Address">
               <textarea
                 className={cn(inputClassName, 'min-h-24 resize-none py-3')}
+                autoComplete="street-address"
+                id="customer-address"
+                name="address"
                 onChange={(event) => updateField('address', event.target.value)}
                 placeholder="Enter address"
                 value={form.address}
@@ -331,6 +351,9 @@ export function CustomerEntryForm({
               <div className="grid gap-2">
                 <input
                   className={inputClassName}
+                  autoComplete="off"
+                  id="customer-city-search"
+                  name="citySearch"
                   onChange={(event) => updateField('citySearch', event.target.value)}
                   placeholder="Search saved cities"
                   type="search"
@@ -338,6 +361,9 @@ export function CustomerEntryForm({
                 />
                 <select
                   className={inputClassName}
+                  autoComplete="address-level2"
+                  id="customer-city"
+                  name="city"
                   onChange={(event) => updateField('city', event.target.value)}
                   value={form.city}
                 >
@@ -351,6 +377,9 @@ export function CustomerEntryForm({
                 <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
                   <input
                     className={inputClassName}
+                    autoComplete="address-level2"
+                    id="new-city"
+                    name="newCity"
                     onChange={(event) => {
                       setNewCity(event.target.value)
                       setErrors((current) => ({ ...current, city: undefined }))
@@ -375,9 +404,11 @@ export function CustomerEntryForm({
         <Card className="p-4 sm:p-5" glass>
           <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[#71717A]">Approved WhatsApp Template</h2>
           <div className="grid gap-4">
-            <Field label="Select Approved Template">
+            <Field label="Select Template">
               <select
                 className={inputClassName}
+                id="whatsapp-template"
+                name="whatsappTemplateName"
                 onChange={(event) => updateField('whatsappTemplateName', event.target.value)}
                 value={selectedWhatsappTemplate.name}
               >
@@ -395,7 +426,7 @@ export function CustomerEntryForm({
                   <MessageCircle className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#71717A]">API Template</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[#71717A]">Selected Template</p>
                   <p className="mt-1 break-words text-lg font-semibold text-[#18181B]">{selectedWhatsappTemplate.name}</p>
                   <p className="mt-1 text-sm font-medium text-[#71717A]">
                     ID: {selectedWhatsappTemplate.id} | Language: {selectedWhatsappTemplate.language}
@@ -403,17 +434,13 @@ export function CustomerEntryForm({
                   <p className="mt-1 text-sm font-medium text-[#71717A]">
                     Status: {selectedWhatsappTemplate.status} | Category: {selectedWhatsappTemplate.category}
                   </p>
+                  <p className="mt-2 break-all text-xs font-medium text-[#71717A]">
+                    Sender: {whatsappApiConfig.registeredNumber} | Parameters: {selectedWhatsappTemplate.parameters.length}
+                  </p>
                 </div>
               </div>
             </div>
 
-            <pre className="whitespace-pre-wrap rounded-xl border border-[#E4E4E7] bg-white/90 p-4 font-sans text-sm font-medium leading-6 text-[#18181B]">
-              {selectedWhatsappTemplate.content}
-            </pre>
-
-            <div className="rounded-xl border border-red-100 bg-red-50/70 p-4 text-sm font-medium leading-6 text-[#B91C1C]">
-              Save & Send uses only the selected approved API template. No admin templates, custom messages, or parameters are sent.
-            </div>
           </div>
         </Card>
       </div>

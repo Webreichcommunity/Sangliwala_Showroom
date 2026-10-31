@@ -5,7 +5,6 @@ export const pageAccessOptions = [
   { id: 'customers', label: 'Customers' },
   { id: 'new-customer', label: 'New Customer' },
   { id: 'messages', label: 'Messages' },
-  { id: 'templates', label: 'Templates' },
   { id: 'analytics', label: 'Analytics' },
   { id: 'settings', label: 'Settings' },
   { id: 'about', label: 'About WebReich' },

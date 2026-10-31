@@ -7,7 +7,6 @@ import {
   MessageSquareText,
   Plus,
   Settings,
-  Table2,
   UsersRound,
 } from 'lucide-react'
 import { cn } from '../../utils/classNames'
@@ -17,7 +16,6 @@ const navItems = [
   { id: 'customers', label: 'Customers', icon: UsersRound },
   { id: 'new-customer', label: 'New Customer', icon: Plus },
   { id: 'messages', label: 'Messages', icon: MessageSquareText },
-  { id: 'templates', label: 'Templates', icon: Table2 },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'about', label: 'About WebReich', icon: BadgeInfo },
   { id: 'admin-users', label: 'Admin Panel', icon: ShieldCheck, adminOnly: true },

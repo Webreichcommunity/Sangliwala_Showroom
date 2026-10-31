@@ -1,4 +1,4 @@
-import { BarChart3, BadgeInfo, Home, MessageSquareText, Plus, Settings, ShieldCheck, Table2, UsersRound, X } from 'lucide-react'
+import { BarChart3, BadgeInfo, Home, MessageSquareText, Plus, Settings, ShieldCheck, UsersRound, X } from 'lucide-react'
 import { cn } from '../../utils/classNames'
 
 const items = [
@@ -6,7 +6,6 @@ const items = [
   { id: 'customers', label: 'Customers', icon: UsersRound },
   { id: 'new-customer', label: 'New', icon: Plus },
   { id: 'messages', label: 'Messages', icon: MessageSquareText },
-  { id: 'templates', label: 'Templates', icon: Table2 },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'about', label: 'About', icon: BadgeInfo },

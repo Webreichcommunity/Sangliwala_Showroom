@@ -22,22 +22,22 @@ export function MessageHistory({ customers, messages }) {
               <p className="line-clamp-1 text-sm font-semibold text-[#71717A]">{message.message || 'WhatsApp message'}</p>
               {message.whatsappTemplateName ? (
                 <p className="mt-1 text-xs font-semibold text-[#71717A]">
-                  Template: {message.whatsappTemplateName}
-                  {message.whatsappTemplateId ? ` | ID: ${message.whatsappTemplateId}` : ''}
-                </p>
-              ) : null}
-              {message.whatsappTemplateStatus || message.whatsappTemplateCategory ? (
-                <p className="mt-1 text-xs font-semibold text-[#71717A]">
-                  {message.whatsappTemplateStatus || ''}
-                  {message.whatsappTemplateStatus && message.whatsappTemplateCategory ? ' | ' : ''}
-                  {message.whatsappTemplateCategory || ''}
+                  API message: {message.whatsappTemplateName}
                 </p>
               ) : null}
               {message.apiMessageId ? (
                 <p className="mt-1 line-clamp-1 text-xs font-semibold text-[#71717A]">API ID: {message.apiMessageId}</p>
               ) : null}
               {message.apiError ? (
-                <p className="mt-1 line-clamp-1 text-xs font-semibold text-[#B91C1C]">API error: {message.apiError}</p>
+                <p className="mt-1 text-xs font-semibold text-[#B91C1C]">API error: {message.apiError}</p>
+              ) : null}
+              {message.apiResponse ? (
+                <details className="mt-1 text-xs font-semibold text-[#71717A]">
+                  <summary className="cursor-pointer">API response</summary>
+                  <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-zinc-50 p-2 font-mono text-[11px] font-medium">
+                    {typeof message.apiResponse === 'string' ? message.apiResponse : JSON.stringify(message.apiResponse, null, 2)}
+                  </pre>
+                </details>
               ) : null}
             </div>
             <p className="text-sm font-semibold text-[#71717A]">{message.apiRecipient || message.phone}</p>

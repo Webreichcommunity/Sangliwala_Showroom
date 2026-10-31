@@ -209,13 +209,13 @@ export function AdminUsers({ customers = [], messages = [], users = [] }) {
 
           <div className="grid gap-3 md:grid-cols-3">
             <Field label="Name">
-              <input className={inputClassName} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Staff name" value={form.name} />
+              <input autoComplete="name" className={inputClassName} id="admin-user-name" name="adminUserName" onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Staff name" value={form.name} />
             </Field>
             <Field label="Email">
-              <input className={inputClassName} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} placeholder="staff@example.com" type="email" value={form.email} />
+              <input autoComplete="email" className={inputClassName} id="admin-user-email" name="adminUserEmail" onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} placeholder="staff@example.com" type="email" value={form.email} />
             </Field>
             <Field label="Password">
-              <input className={inputClassName} onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))} placeholder="Minimum 6 characters" type="password" value={form.password} />
+              <input autoComplete="new-password" className={inputClassName} id="admin-user-password" name="adminUserPassword" onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))} placeholder="Minimum 6 characters" type="password" value={form.password} />
             </Field>
           </div>
 
@@ -228,6 +228,7 @@ export function AdminUsers({ customers = [], messages = [], users = [] }) {
                     checked={page.id === 'about' || form.permissions.includes(page.id)}
                     className="h-4 w-4 accent-[#E11D2E]"
                     disabled={page.id === 'about'}
+                    name={`adminUserPermission-${page.id}`}
                     onChange={() => togglePermission(page.id)}
                     type="checkbox"
                   />
@@ -248,10 +249,10 @@ export function AdminUsers({ customers = [], messages = [], users = [] }) {
             </div>
             <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
               <Field label="Name">
-                <input className={inputClassName} onChange={(event) => setEditingUser((current) => ({ ...current, name: event.target.value }))} value={editingUser.name || ''} />
+                <input autoComplete="name" className={inputClassName} id="edit-user-name" name="editUserName" onChange={(event) => setEditingUser((current) => ({ ...current, name: event.target.value }))} value={editingUser.name || ''} />
               </Field>
               <label className="flex h-11 items-center gap-3 rounded-xl border border-[#E4E4E7] bg-white px-3 text-sm font-bold">
-                <input checked={Boolean(editingUser.active)} className="h-4 w-4 accent-[#E11D2E]" onChange={(event) => setEditingUser((current) => ({ ...current, active: event.target.checked }))} type="checkbox" />
+                <input checked={Boolean(editingUser.active)} className="h-4 w-4 accent-[#E11D2E]" name="editUserActive" onChange={(event) => setEditingUser((current) => ({ ...current, active: event.target.checked }))} type="checkbox" />
                 Active
               </label>
             </div>
@@ -262,6 +263,7 @@ export function AdminUsers({ customers = [], messages = [], users = [] }) {
                     checked={page.id === 'about' || (editingUser.permissions || []).includes(page.id)}
                     className="h-4 w-4 accent-[#E11D2E]"
                     disabled={page.id === 'about'}
+                    name={`editUserPermission-${page.id}`}
                     onChange={() => togglePermission(page.id, 'edit')}
                     type="checkbox"
                   />

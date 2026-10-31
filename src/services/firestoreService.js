@@ -16,16 +16,12 @@ import { appSettings } from './firebaseConfig'
 import {
   createLocalCustomer,
   createLocalMessageLog,
-  createLocalTemplate,
   deleteLocalCustomer,
   deleteLocalCustomers,
-  deleteLocalTemplate,
   mirrorLocalData,
   readLocalCustomers,
   readLocalMessages,
-  readLocalTemplates,
   updateLocalCustomer,
-  updateLocalTemplate,
 } from '../utils/localDataStore'
 
 const businessId = appSettings.businessId
@@ -106,31 +102,6 @@ export function subscribeCustomers(callback, onError) {
 
 export function subscribeMessages(callback, onError) {
   return subscribeToCollection('messages', callback, readLocalMessages(), onError, 'messages')
-}
-
-export function subscribeTemplates(callback, onError = () => {}) {
-  if (!isFirebaseConfigured || !db) {
-    callback(readLocalTemplates())
-    return () => {}
-  }
-
-  const templatesQuery = query(
-    collection(db, 'templates'),
-    where('businessId', '==', businessId),
-    where('active', '==', true),
-  )
-
-  return onSnapshot(
-    templatesQuery,
-    (snapshot) => {
-      const items = snapshot.docs
-        .map((item) => ({ id: item.id, ...item.data() }))
-        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
-      mirrorLocalData('templates', items)
-      callback(items)
-    },
-    (error) => onError(getFirestoreErrorMessage(error)),
-  )
 }
 
 export async function createCustomer(customer) {
@@ -247,67 +218,6 @@ export async function createMessageLog({
       whatsappTemplateCategory,
       ...actorFields,
     }
-  } catch (error) {
-    throwFriendlyFirestoreError(error)
-  }
-}
-
-export async function createTemplate(template) {
-  if (!isFirebaseConfigured || !db) {
-    return createLocalTemplate(template)
-  }
-
-  await requireFirebase()
-
-  try {
-    const docRef = await addDoc(collection(db, 'templates'), {
-      businessId,
-      name: template.name,
-      content: template.content,
-      active: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    })
-
-    return { id: docRef.id, ...template, active: true }
-  } catch (error) {
-    throwFriendlyFirestoreError(error)
-  }
-}
-
-export async function updateTemplate(templateId, template) {
-  if (!isFirebaseConfigured || !db) {
-    return updateLocalTemplate(templateId, template)
-  }
-
-  await requireFirebase()
-
-  try {
-    await updateDoc(doc(db, 'templates', templateId), {
-      name: template.name,
-      content: template.content,
-      updatedAt: serverTimestamp(),
-    })
-
-    return { id: templateId, ...template, active: true }
-  } catch (error) {
-    throwFriendlyFirestoreError(error)
-  }
-}
-
-export async function deleteTemplate(templateId) {
-  if (!isFirebaseConfigured || !db) {
-    deleteLocalTemplate(templateId)
-    return
-  }
-
-  await requireFirebase()
-
-  try {
-    await updateDoc(doc(db, 'templates', templateId), {
-      active: false,
-      updatedAt: serverTimestamp(),
-    })
   } catch (error) {
     throwFriendlyFirestoreError(error)
   }

@@ -1,6 +1,9 @@
 import https from 'node:https'
+import net from 'node:net'
 
 const defaultApiUrl = 'https://45.114.141.55/api/sendwb'
+const defaultTemplateName = 'whatsaap_daily_msg'
+const defaultLanguage = 'en'
 
 function sendJson(res, statusCode, payload) {
   res.setHeader('Cache-Control', 'no-store')
@@ -54,18 +57,26 @@ function buildMultipartPayload(fields) {
 function postToWhatsAppApi(url, fields) {
   const target = new URL(url)
   const { body, headers } = buildMultipartPayload(fields)
+  const requestOptions = {
+    method: 'POST',
+    hostname: target.hostname,
+    port: target.port || 443,
+    path: `${target.pathname}${target.search}`,
+    headers: {
+      ...headers,
+      Accept: 'application/json, text/plain, */*',
+      'User-Agent': 'Sangliwala-Showroom/1.0',
+    },
+    rejectUnauthorized: process.env.WHATSAPP_REJECT_UNAUTHORIZED === 'true',
+  }
+
+  if (!net.isIP(target.hostname)) {
+    requestOptions.servername = target.hostname
+  }
 
   return new Promise((resolve, reject) => {
     const request = https.request(
-      {
-        method: 'POST',
-        hostname: target.hostname,
-        port: target.port || 443,
-        path: `${target.pathname}${target.search}`,
-        headers,
-        rejectUnauthorized: process.env.WHATSAPP_REJECT_UNAUTHORIZED === 'true',
-        servername: target.hostname,
-      },
+      requestOptions,
       (response) => {
         const responseChunks = []
         response.on('data', (chunk) => responseChunks.push(chunk))
@@ -80,9 +91,43 @@ function postToWhatsAppApi(url, fields) {
     )
 
     request.on('error', reject)
+    request.setTimeout(30000, () => {
+      request.destroy(new Error('WhatsApp API request timed out.'))
+    })
     request.write(body)
     request.end()
   })
+}
+
+function normalizeMobileNumber(value) {
+  const phone = String(value || '').replace(/\D/g, '').slice(-10)
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    throw new Error('Enter a valid Indian WhatsApp mobile number before sending.')
+  }
+  return `91${phone}`
+}
+
+function collectTemplateParameters(body) {
+  const providedParams = {}
+
+  if (body?.params && typeof body.params === 'object' && !Array.isArray(body.params)) {
+    Object.entries(body.params).forEach(([key, value]) => {
+      if (/^param_v\d{1,2}$/.test(key) && value) providedParams[key] = value
+    })
+  }
+
+  if (Array.isArray(body?.parameters)) {
+    body.parameters.slice(0, 10).forEach((value, index) => {
+      if (value) providedParams[`param_v${index + 1}`] = value
+    })
+  }
+
+  for (let index = 1; index <= 10; index += 1) {
+    const key = `param_v${index}`
+    if (body?.[key]) providedParams[key] = body[key]
+  }
+
+  return providedParams
 }
 
 export default async function handler(req, res) {
@@ -102,22 +147,36 @@ export default async function handler(req, res) {
     const apiUrl = process.env.WHATSAPP_API_URL || process.env.VITE_WHATSAPP_API_URL || defaultApiUrl
     const apiKey = process.env.WHATSAPP_API_KEY || process.env.VITE_WHATSAPP_API_KEY
     const body = await parseJsonBody(req)
+    const templateName = body?.templateName || process.env.WHATSAPP_TEMPLATE_NAME || process.env.VITE_WHATSAPP_TEMPLATE_NAME || defaultTemplateName
+    const language = body?.language || process.env.WHATSAPP_LANGUAGE || process.env.VITE_WHATSAPP_LANGUAGE || defaultLanguage
+    const templateParameters = collectTemplateParameters(body)
 
     if (!apiKey) {
       sendJson(res, 500, { message: 'WhatsApp API key is not configured on the server.' })
       return
     }
 
-    if (!body?.mobileNumber || !body?.templateName || !body?.language) {
-      sendJson(res, 400, { message: 'Mobile number, template name, and language are required.' })
+    if (!body?.mobileNumber) {
+      sendJson(res, 400, { message: 'Mobile number is required.' })
+      return
+    }
+
+    let mobileNumber = ''
+    try {
+      mobileNumber = normalizeMobileNumber(body.mobileNumber)
+    } catch (error) {
+      sendJson(res, 400, {
+        message: error instanceof Error ? error.message : 'Invalid mobile number.',
+      })
       return
     }
 
     const apiResponse = await postToWhatsAppApi(apiUrl, {
       apikey_wp: apiKey,
-      MobileNumber: body.mobileNumber,
-      TemplateName: body.templateName,
-      language: body.language,
+      MobileNumber: mobileNumber,
+      TemplateName: templateName,
+      language,
+      ...templateParameters,
     })
 
     res.status(apiResponse.statusCode)

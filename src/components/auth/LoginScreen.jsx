@@ -76,6 +76,8 @@ export function LoginScreen({ errorMessage = '', onLogin }) {
                   <input
                     autoComplete="email"
                     className="h-12 w-full bg-transparent text-base font-semibold outline-none"
+                    id="login-email"
+                    name="email"
                     onChange={(event) => setEmail(event.target.value)}
                     placeholder="name@example.com"
                     type="email"
@@ -91,6 +93,8 @@ export function LoginScreen({ errorMessage = '', onLogin }) {
                   <input
                     autoComplete="current-password"
                     className="h-12 w-full bg-transparent text-base font-semibold outline-none"
+                    id="login-password"
+                    name="password"
                     onChange={(event) => setPassword(event.target.value)}
                     placeholder="Enter password"
                     type="password"

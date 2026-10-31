@@ -3,11 +3,12 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 
-const cacheCleanupVersion = 'auth-email-login-v2'
+const cacheCleanupVersion = 'whatsapp-api-proxy-v3'
 
 async function clearOldAppShell() {
   if (!('localStorage' in window)) return
-  if (localStorage.getItem('sangliwalaCacheCleanup') === cacheCleanupVersion) return
+  const shouldCleanup = import.meta.env.DEV || localStorage.getItem('sangliwalaCacheCleanup') !== cacheCleanupVersion
+  if (!shouldCleanup) return
 
   if ('serviceWorker' in navigator) {
     const registrations = await navigator.serviceWorker.getRegistrations()
@@ -19,7 +20,9 @@ async function clearOldAppShell() {
     await Promise.all(cacheNames.map((cacheName) => caches.delete(cacheName)))
   }
 
-  localStorage.setItem('sangliwalaCacheCleanup', cacheCleanupVersion)
+  if (!import.meta.env.DEV) {
+    localStorage.setItem('sangliwalaCacheCleanup', cacheCleanupVersion)
+  }
 }
 
 clearOldAppShell().catch(() => {})

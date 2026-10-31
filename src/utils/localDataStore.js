@@ -1,7 +1,6 @@
 const keys = {
   customers: 'sangliwalaLocalCustomers',
   messages: 'sangliwalaLocalMessages',
-  templates: 'sangliwalaLocalTemplates',
   users: 'sangliwalaLocalUsers',
 }
 
@@ -38,10 +37,6 @@ export function readLocalCustomers() {
 
 export function readLocalMessages() {
   return read(keys.messages)
-}
-
-export function readLocalTemplates() {
-  return read(keys.templates).filter((template) => template.active !== false)
 }
 
 export function readLocalUsers() {
@@ -132,32 +127,4 @@ export function createLocalMessageLog({
     ),
   )
   return nextMessage
-}
-
-export function createLocalTemplate(template) {
-  const nextTemplate = {
-    ...template,
-    id: id('template'),
-    active: true,
-    createdAt: stamp(),
-    updatedAt: stamp(),
-  }
-  write(keys.templates, [nextTemplate, ...readLocalTemplates()])
-  return nextTemplate
-}
-
-export function updateLocalTemplate(templateId, template) {
-  const nextTemplate = { ...template, id: templateId, active: true, updatedAt: stamp() }
-  write(
-    keys.templates,
-    read(keys.templates).map((item) => (item.id === templateId ? { ...item, ...nextTemplate } : item)),
-  )
-  return nextTemplate
-}
-
-export function deleteLocalTemplate(templateId) {
-  write(
-    keys.templates,
-    read(keys.templates).map((item) => (item.id === templateId ? { ...item, active: false, updatedAt: stamp() } : item)),
-  )
 }

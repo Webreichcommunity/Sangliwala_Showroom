@@ -4,7 +4,6 @@ import { inputClassName } from '../components/ui/Field'
 import { firebaseConfigStatus, isFirebaseConfigured } from '../services/firebase'
 import { appSettings } from '../services/firebaseConfig'
 import {
-  approvedWhatsappTemplates,
   isWhatsAppApiConfigured,
   usesWhatsAppServerProxy,
   whatsappApiConfig,
@@ -14,22 +13,22 @@ const settings = [
   {
     icon: Building2,
     title: 'Business Profile',
-    description: 'Sangliwala Showroom customer records, messages, templates, and reporting are grouped under one business workspace.',
+    description: 'Sangliwala Showroom customer records, messages, and reporting are grouped under one business workspace.',
   },
   {
     icon: ShieldCheck,
     title: 'Secure Data Sync',
-    description: 'Customer entries and template changes are synced live for the showroom team.',
+    description: 'Customer entries and message activity are synced live for the showroom team.',
   },
   {
     icon: MessageCircle,
     title: 'WhatsApp Follow-Up',
-    description: 'Staff can send the approved WhatsApp template directly from customer entry and message screens.',
+    description: 'Staff can send the configured WhatsApp API message directly from customer entry and message screens.',
   },
   {
     icon: KeyRound,
     title: 'Admin Controls',
-    description: 'Use Superadmin to move quickly between customers, messages, templates, reports, and brand information.',
+    description: 'Use Superadmin to move quickly between customers, messages, reports, and brand information.',
   },
 ]
 
@@ -45,12 +44,15 @@ export function Settings() {
         <div className="grid gap-4 lg:grid-cols-2">
           <label className="grid gap-2 text-sm font-bold">
             Business ID
-            <input className={inputClassName} defaultValue={appSettings.businessId} readOnly />
+            <input autoComplete="off" className={inputClassName} defaultValue={appSettings.businessId} id="settings-business-id" name="businessId" readOnly />
           </label>
           <label className="grid gap-2 text-sm font-bold">
             Live Sync Status
             <input
               className={inputClassName}
+              autoComplete="off"
+              id="settings-live-sync-status"
+              name="liveSyncStatus"
               readOnly
               value={isFirebaseConfigured ? 'Ready' : 'Needs setup'}
             />
@@ -59,6 +61,9 @@ export function Settings() {
             Setup Status
             <input
               className={inputClassName}
+              autoComplete="off"
+              id="settings-setup-status"
+              name="setupStatus"
               readOnly
               value={firebaseConfigStatus.missingKeys.length ? 'Live sync setup is incomplete' : 'Everything is ready'}
             />
@@ -67,39 +72,44 @@ export function Settings() {
             WhatsApp API Status
             <input
               className={inputClassName}
+              autoComplete="off"
+              id="settings-whatsapp-api-status"
+              name="whatsappApiStatus"
               readOnly
               value={isWhatsAppApiConfigured ? 'Ready' : 'Needs setup'}
             />
           </label>
           <label className="grid gap-2 text-sm font-bold">
-            Default WhatsApp Template
-            <input className={inputClassName} readOnly value={whatsappApiConfig.templateName} />
+            WhatsApp API Message
+            <input autoComplete="off" className={inputClassName} id="settings-whatsapp-message" name="whatsappApiMessage" readOnly value={whatsappApiConfig.templateName} />
+          </label>
+          <label className="grid gap-2 text-sm font-bold">
+            WhatsApp Template ID
+            <input autoComplete="off" className={inputClassName} id="settings-whatsapp-template-id" name="whatsappTemplateId" readOnly value={whatsappApiConfig.templateId} />
+          </label>
+          <label className="grid gap-2 text-sm font-bold">
+            Template Status
+            <input autoComplete="off" className={inputClassName} id="settings-template-status" name="whatsappTemplateStatus" readOnly value={`${whatsappApiConfig.templateStatus} | ${whatsappApiConfig.templateCategory}`} />
+          </label>
+          <label className="grid gap-2 text-sm font-bold">
+            Registered Sender
+            <input autoComplete="tel" className={inputClassName} id="settings-registered-sender" name="registeredSender" readOnly value={whatsappApiConfig.registeredNumber} />
           </label>
           <label className="grid gap-2 text-sm font-bold">
             WhatsApp API Key
             <input
               className={inputClassName}
+              autoComplete="off"
+              id="settings-whatsapp-api-key"
+              name="whatsappApiKey"
               readOnly
-              value={usesWhatsAppServerProxy ? 'Server-side' : whatsappApiConfig.apiKey ? 'Configured' : 'Missing'}
+              value={usesWhatsAppServerProxy ? 'Server-side' : 'Missing'}
             />
           </label>
-          <div className="grid gap-3 lg:col-span-2">
-            <p className="text-sm font-bold text-[#18181B]">Approved API Templates</p>
-            <div className="grid gap-3 md:grid-cols-2">
-              {approvedWhatsappTemplates.map((template) => (
-                <div className="rounded-lg border border-[#E4E4E7] bg-white/90 p-4" key={template.id}>
-                  <p className="text-base font-black text-[#18181B]">{template.name}</p>
-                  <p className="mt-1 text-xs font-semibold text-[#71717A]">
-                    ID: {template.id} | Language: {template.language}
-                  </p>
-                  <p className="mt-1 text-xs font-semibold text-[#71717A]">
-                    Status: {template.status} | Category: {template.category}
-                  </p>
-                  <p className="mt-3 text-sm font-medium leading-6 text-[#18181B]">{template.content}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+          <label className="grid gap-2 text-sm font-bold">
+            Template Parameters
+            <input autoComplete="off" className={inputClassName} id="settings-template-parameters" name="templateParameters" readOnly value="None" />
+          </label>
         </div>
       </Card>
 

@@ -197,6 +197,9 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
             <Search className="h-4 w-4 text-[#71717A]" />
             <input
               className="h-10 w-full bg-transparent text-base font-semibold outline-none placeholder:text-[#71717A] sm:text-sm"
+              autoComplete="off"
+              id="customers-search"
+              name="customersSearch"
               onChange={(event) => {
                 setSearch(event.target.value)
                 setPage(1)
@@ -211,7 +214,9 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
             {Object.entries(filterOptions).map(([field, options]) => (
               <select
                 className="h-9 rounded-full border border-[#E4E4E7] bg-white px-3 text-xs font-bold text-[#18181B] outline-none focus:border-[#E11D2E] focus:ring-4 focus:ring-red-100"
+                autoComplete="off"
                 key={field}
+                name={`customerFilter-${field}`}
                 onChange={(event) => setFilter(field, event.target.value)}
                 value={filters[field]}
               >
@@ -250,6 +255,9 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
               <Field label="Name">
                 <input
                   className={inputClassName}
+                  autoComplete="name"
+                  id="edit-customer-name"
+                  name="editCustomerName"
                   onChange={(event) => setEditingCustomer((current) => ({ ...current, name: event.target.value }))}
                   value={editingCustomer.name || ''}
                 />
@@ -257,7 +265,10 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
               <Field label="WhatsApp Number">
                 <input
                   className={inputClassName}
+                  autoComplete="tel-national"
+                  id="edit-customer-phone"
                   inputMode="numeric"
+                  name="editCustomerPhone"
                   onChange={(event) => setEditingCustomer((current) => ({ ...current, phone: formatPhone(event.target.value) }))}
                   value={formatPhone(editingCustomer.phone)}
                 />
@@ -266,6 +277,9 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
                 <div className="grid gap-2">
                   <select
                     className={inputClassName}
+                    autoComplete="address-level2"
+                    id="edit-customer-city"
+                    name="editCustomerCity"
                     onChange={(event) => setEditingCustomer((current) => ({ ...current, city: event.target.value }))}
                     value={editingCustomer.city || ''}
                   >
@@ -275,6 +289,9 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
                   <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
                     <input
                       className={inputClassName}
+                      autoComplete="address-level2"
+                      id="edit-new-city"
+                      name="editNewCity"
                       onChange={(event) => setEditNewCity(event.target.value)}
                       placeholder="Create city"
                       value={editNewCity}
@@ -289,6 +306,9 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
               <Field label="Gender">
                 <select
                   className={inputClassName}
+                  autoComplete="sex"
+                  id="edit-customer-gender"
+                  name="editCustomerGender"
                   onChange={(event) => setEditingCustomer((current) => ({ ...current, gender: event.target.value }))}
                   value={editingCustomer.gender || ''}
                 >
@@ -299,6 +319,9 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
               <Field label="DOB">
                 <input
                   className={inputClassName}
+                  autoComplete="bday"
+                  id="edit-customer-dob"
+                  name="editCustomerDob"
                   onChange={(event) => setEditingCustomer((current) => ({ ...current, dob: event.target.value }))}
                   type="date"
                   value={toComparableDate(editingCustomer.dob)}
@@ -307,6 +330,9 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
               <Field label="Purchase Date">
                 <input
                   className={inputClassName}
+                  autoComplete="off"
+                  id="edit-customer-purchase-date"
+                  name="editCustomerPurchaseDate"
                   onChange={(event) => setEditingCustomer((current) => ({ ...current, purchaseDate: event.target.value }))}
                   type="date"
                   value={toComparableDate(editingCustomer.purchaseDate || editingCustomer.createdAt)}
@@ -315,6 +341,9 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
               <Field label="Address" className="md:col-span-2">
                 <textarea
                   className={cn(inputClassName, 'min-h-24 resize-none py-3')}
+                  autoComplete="street-address"
+                  id="edit-customer-address"
+                  name="editCustomerAddress"
                   onChange={(event) => setEditingCustomer((current) => ({ ...current, address: event.target.value }))}
                   value={editingCustomer.address || ''}
                 />
@@ -331,7 +360,7 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
       <Card className="overflow-hidden">
         <div className="hidden grid-cols-[.25fr_1.2fr_1fr_.65fr_.75fr_.75fr_.7fr_.75fr] gap-4 border-b border-[#E4E4E7] bg-zinc-50 px-5 py-3 text-xs font-black uppercase tracking-wide text-[#71717A] md:grid">
           {canManageData ? (
-            <input checked={allFilteredSelected} className="accent-[#E11D2E]" onChange={toggleFiltered} type="checkbox" />
+            <input checked={allFilteredSelected} className="accent-[#E11D2E]" name="selectAllCustomers" onChange={toggleFiltered} type="checkbox" />
           ) : <span />}
           <span>Name</span>
           <span>Mobile</span>
@@ -356,7 +385,7 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
                 key={customer.id}
               >
                 {canManageData ? (
-                  <input checked={selected} className="hidden h-4 w-4 accent-[#E11D2E] md:block" onChange={() => toggleCustomer(customer.id)} title="Select customer" type="checkbox" />
+                  <input checked={selected} className="hidden h-4 w-4 accent-[#E11D2E] md:block" name={`selectCustomer-${customer.id}`} onChange={() => toggleCustomer(customer.id)} title="Select customer" type="checkbox" />
                 ) : <span className="hidden md:block" />}
                 <button className="hidden min-w-0 text-left font-black text-[#18181B] md:block" onClick={() => onOpenCustomer(customer.id)} type="button">
                   {customer.name}
@@ -395,7 +424,7 @@ export function CustomerTable({ canManageData = false, cityOptions = [], custome
                 <div className={cn('md:hidden', selected && 'bg-red-50/40')}>
                   <div className="flex items-center gap-3 px-4 py-3">
                     {canManageData ? (
-                      <input checked={selected} className="h-4 w-4 accent-[#E11D2E]" onChange={() => toggleCustomer(customer.id)} title="Select customer" type="checkbox" />
+                      <input checked={selected} className="h-4 w-4 accent-[#E11D2E]" name={`selectCustomerMobile-${customer.id}`} onChange={() => toggleCustomer(customer.id)} title="Select customer" type="checkbox" />
                     ) : null}
                     <button className="min-w-0 flex-1 text-left" onClick={() => setExpandedCustomerId(expanded ? '' : customer.id)} type="button">
                       <p className="truncate font-black text-[#18181B]">{customer.name}</p>
